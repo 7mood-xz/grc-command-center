@@ -54,7 +54,7 @@ export default function Risks({ state, update, t, L, go }) {
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div role="group" aria-label={t("Heat map view", "عرض الخريطة")} className="flex rounded-lg border border-slate-700 p-0.5 text-sm">
             {[["inherent", t("Inherent", "الكامن")], ["residual", t("Residual", "المتبقي")]].map(([k, label]) => (
-              <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); setCell(null); }} className={cx("min-h-10 rounded-md px-3", mode === k ? "bg-slate-700 text-white" : "text-slate-400")}>{label}</button>
+              <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); setCell(null); }} className={cx("min-h-11 rounded-md px-3", mode === k ? "bg-slate-700 text-white" : "text-slate-400")}>{label}</button>
             ))}
           </div>
           <label className="text-xs text-slate-400">{t("Risk appetite: accept residual scores up to", "شهية المخاطر: قبول الدرجة المتبقية حتى")}
@@ -200,7 +200,7 @@ function Editor({ state, r, v, set, remove, t, L, go, levelName }) {
       </fieldset>
       {r.controls.length > 0 && (
         <ul className="flex flex-wrap gap-2 sm:col-span-2">
-          {r.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-10 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
+          {r.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
         </ul>
       )}
       <label className="sm:col-span-2">{t("Notes", "ملاحظات")}

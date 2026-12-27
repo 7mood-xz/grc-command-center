@@ -76,12 +76,12 @@ export default function App() {
           <nav aria-label={t("Main", "الرئيسية")} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] sm:static sm:gap-1 sm:border-0 sm:pb-0">
             {nav.map(([k, Icon, label]) => (
               <button key={k} onClick={() => go(k)} aria-current={page === k ? "page" : undefined}
-                className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs sm:min-h-10 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", page === k ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
+                className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", page === k ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
                 <Icon size={18} aria-hidden />{label}
               </button>
             ))}
           </nav>
-          <button onClick={() => setLang(lang === "ar" ? "en" : "ar")} lang={lang === "ar" ? "en" : "ar"} className="ms-auto min-h-10 rounded-lg px-3 text-sm text-slate-300 hover:bg-slate-800">{t("العربية", "English")}</button>
+          <button onClick={() => setLang(lang === "ar" ? "en" : "ar")} lang={lang === "ar" ? "en" : "ar"} className="ms-auto min-h-11 rounded-lg px-3 text-sm text-slate-300 hover:bg-slate-800">{t("العربية", "English")}</button>
         </div>
       </div>
 

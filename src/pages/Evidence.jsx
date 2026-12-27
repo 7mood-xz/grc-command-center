@@ -42,7 +42,7 @@ export default function Evidence({ state, update, t, L, go, focus }) {
 
       <div role="group" aria-label={t("Filter evidence", "تصفية الأدلة")} className="mb-4 flex flex-wrap gap-2">
         {[["all", t("All", "الكل"), rows.length], ["expired", names.expired, count("expired")], ["expiring", names.expiring, count("expiring")], ["current", names.current, count("current")]].map(([k, label, n]) => (
-          <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-10 rounded-lg border px-3 text-sm", filter === k ? "border-indigo-400 bg-indigo-500/15 text-white" : "border-slate-700 text-slate-300 hover:bg-slate-800")}>
+          <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)} className={cx("min-h-11 rounded-lg border px-3 text-sm", filter === k ? "border-indigo-400 bg-indigo-500/15 text-white" : "border-slate-700 text-slate-300 hover:bg-slate-800")}>
             {label} <span className="tabular-nums text-slate-400">{n}</span>
           </button>
         ))}
@@ -99,7 +99,7 @@ export default function Evidence({ state, update, t, L, go, focus }) {
                 </fieldset>
                 {e.controls.length > 0 && (
                   <ul className="flex flex-wrap gap-2 sm:col-span-2">
-                    {e.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-10 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
+                    {e.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
                   </ul>
                 )}
                 <label className="sm:col-span-2">{t("Notes", "ملاحظات")}

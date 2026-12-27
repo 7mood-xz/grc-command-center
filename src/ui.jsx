@@ -1,10 +1,10 @@
 export const cx = (...a) => a.filter(Boolean).join(" ");
 
-export const field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100";
+export const field = "min-h-11 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100";
 
 export function Btn({ icon: Icon, primary, children, ...props }) {
   return (
-    <button {...props} className={cx("inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-40",
+    <button {...props} className={cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:opacity-40",
       primary ? "bg-indigo-600 text-white hover:bg-indigo-500" : "border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700")}>
       {Icon && <Icon size={16} aria-hidden />}{children}
     </button>

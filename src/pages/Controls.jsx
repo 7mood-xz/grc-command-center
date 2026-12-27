@@ -53,9 +53,9 @@ export default function Controls({ state, update, t, L, go, focus }) {
                   <div className="sm:col-span-3">
                     <p className="mb-1">{t(`Evidence (${evidence.length})`, `الأدلة (${evidence.length})`)}</p>
                     {eff.stale && <p className="mb-2 text-rose-300">{t("All evidence for this control has expired, so it counts as in progress in every score. Add or renew evidence.", "كل أدلة هذا الضابط منتهية، لذلك يُحسب قيد التنفيذ في كل النتائج. أضف دليلًا أو جدّده.")}</p>}
-                    {evidence.length === 0 ? <button onClick={() => go("evidence")} className="min-h-10 text-indigo-300 underline-offset-2 hover:underline">{t("No evidence yet. Open the evidence page to add some.", "لا توجد أدلة بعد. افتح صفحة الأدلة لإضافة دليل.")}</button> : (
+                    {evidence.length === 0 ? <button onClick={() => go("evidence")} className="min-h-11 text-indigo-300 underline-offset-2 hover:underline">{t("No evidence yet. Open the evidence page to add some.", "لا توجد أدلة بعد. افتح صفحة الأدلة لإضافة دليل.")}</button> : (
                       <ul className="flex flex-wrap gap-2">
-                        {evidence.map((e) => <li key={e.id}><button onClick={() => go("evidence", e.id)} className={cx("min-h-10 rounded-lg border px-3 text-sm text-slate-200 hover:bg-slate-800", evidenceStatus(e, localToday()) === "expired" ? "border-rose-500/60" : "border-slate-700")}><Ref>{e.id}</Ref> {e.title}</button></li>)}
+                        {evidence.map((e) => <li key={e.id}><button onClick={() => go("evidence", e.id)} className={cx("min-h-11 rounded-lg border px-3 text-sm text-slate-200 hover:bg-slate-800", evidenceStatus(e, localToday()) === "expired" ? "border-rose-500/60" : "border-slate-700")}><Ref>{e.id}</Ref> {e.title}</button></li>)}
                       </ul>
                     )}
                   </div>

@@ -40,7 +40,7 @@ export default function Frameworks({ state, update, t, L, go }) {
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t("Filter by result", "تصفية حسب النتيجة")}>
         {["all", "gap", "partial", "met", "na"].map((k) => (
           <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}
-            className={cx("min-h-10 rounded-lg border px-3 text-sm", filter === k ? "border-indigo-400 bg-indigo-500/10 text-white" : "border-slate-800 text-slate-400 hover:text-slate-200")}>
+            className={cx("min-h-11 rounded-lg border px-3 text-sm", filter === k ? "border-indigo-400 bg-indigo-500/10 text-white" : "border-slate-800 text-slate-400 hover:text-slate-200")}>
             {k === "all" ? t("All", "الكل") : names[k]} <span className="tabular-nums">{k === "all" ? fw.reqs.length : sum[k]}</span>
           </button>
         ))}
@@ -79,7 +79,7 @@ function Detail({ fw, r, update, t, L, go }) {
         <div className="mb-2 text-xs text-slate-400">{t("Controls behind this requirement", "الضوابط التي تغطي هذا المتطلب")}</div>
         <ul className="space-y-1">
           {r.a.controls.map((c) => (
-            <li key={c.id}><button onClick={() => go("controls", c.id)} className="flex min-h-10 items-center gap-3 text-start hover:underline"><Ref>{c.id}</Ref>{L(c)}</button></li>
+            <li key={c.id}><button onClick={() => go("controls", c.id)} className="flex min-h-11 items-center gap-3 text-start hover:underline"><Ref>{c.id}</Ref>{L(c)}</button></li>
           ))}
         </ul>
         {fw.targetMaturity && r.a.maturity !== null && <p className="mt-2 text-xs text-slate-400">{t(`Lowest control maturity: ${r.a.maturity}. At least ${fw.targetMaturity} is needed.`, `أقل مستوى نضج بين الضوابط: ${r.a.maturity}. المطلوب ${fw.targetMaturity} على الأقل.`)}</p>}

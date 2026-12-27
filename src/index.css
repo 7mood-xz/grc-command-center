@@ -7,3 +7,6 @@ button:not(:disabled), select, summary { cursor: pointer; }
 /* iOS zooms the page when a focused field is under 16px. */
 input, select, textarea { font-size: 16px; }
 @media (min-width: 640px) { input, select, textarea { font-size: 14px; } }
+/* Soft colour changes on hover and selection; nothing moves, so it is safe for everyone. */
+button, a, input, select, textarea { transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
