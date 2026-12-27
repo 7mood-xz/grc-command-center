@@ -70,14 +70,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen pb-20 sm:pb-0">
-      <div className="border-b border-slate-800 bg-slate-900">
+      <div className="border-b border-slate-800 bg-slate-900 sm:sticky sm:top-0 sm:z-20 sm:bg-slate-900/90 sm:backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
           <div className="flex items-center gap-2.5 font-semibold"><ShieldCheck size={22} className="text-indigo-400" aria-hidden />{t("GRC Command Center", "مركز قيادة GRC")}</div>
           <nav aria-label={t("Main", "الرئيسية")} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] sm:static sm:gap-1 sm:border-0 sm:pb-0">
             {nav.map(([k, Icon, label]) => (
               <button key={k} onClick={() => go(k)} aria-current={page === k ? "page" : undefined}
-                className={cx("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", page === k ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
-                <Icon size={18} aria-hidden />{label}
+                className={cx("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs font-medium sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", page === k ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
+                {page === k && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-indigo-400 sm:hidden" />}
+                <Icon size={18} aria-hidden className={page === k ? "text-indigo-300" : undefined} />{label}
               </button>
             ))}
           </nav>
