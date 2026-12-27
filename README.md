@@ -14,12 +14,15 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **Exclusions with a reason**, kept out of the score.
 - **Risk register**: 5x5 likelihood and impact, inherent and residual score, treatment, owner, linked controls. An accepted risk needs an end date and is flagged once it expires.
 - **Heat map and risk appetite**: inherent or residual 5x5 heat map; tap a cell to list its risks. Risks whose residual score is above the appetite you set are flagged.
+- **Evidence register**: evidence linked to controls, with collection and expiry dates. When all evidence for an implemented control has expired, that control counts as in progress in every framework score until it is renewed.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
 
 There is no server, account or API key. Data stays in your browser, for one user on one device.
 
 ![Risk register](docs/risk-register-en.png)
+
+![A control whose evidence has expired](docs/evidence-control-en.png)
 
 ## Limits to know
 

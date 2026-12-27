@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { CONTROLS } from "../data/controls.js";
-import { controlState, nextRiskId, riskLevel, riskView, TREATMENTS } from "../lib/grc.js";
+import { controlState, localToday, nextRiskId, riskLevel, riskView, TREATMENTS } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 
 const LEVEL_TONE = { low: "met", medium: "partial", high: "gap", critical: "critical" };
 const LEVELS = ["critical", "high", "medium", "low"];
-const localToday = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD in the user's own time zone
 
 export default function Risks({ state, update, t, L, go }) {
   const [title, setTitle] = useState("");

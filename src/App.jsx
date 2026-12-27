@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Database, Library, ListChecks, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Database, FileCheck2, Library, ListChecks, ShieldAlert, ShieldCheck } from "lucide-react";
 import { emptyState, parseBackup } from "./lib/grc.js";
 import { cx } from "./ui.jsx";
 import Frameworks from "./pages/Frameworks.jsx";
 import Controls from "./pages/Controls.jsx";
 import Data from "./pages/Data.jsx";
 import Risks from "./pages/Risks.jsx";
+import Evidence from "./pages/Evidence.jsx";
 
 const KEY = "grc-command-center";
 const LANG = "grc-command-center:lang";
@@ -62,6 +63,7 @@ export default function App() {
     ["frameworks", Library, t("Frameworks", "الأطر")],
     ["controls", ListChecks, t("Controls", "الضوابط")],
     ["risks", ShieldAlert, t("Risks", "المخاطر")],
+    ["evidence", FileCheck2, t("Evidence", "الأدلة")],
     ["data", Database, t("My data", "بياناتي")],
   ];
   const props = { state, update, t, L, go, focus };
@@ -95,6 +97,7 @@ export default function App() {
         {page === "frameworks" && <Frameworks {...props} />}
         {page === "controls" && <Controls key={focus} {...props} />}
         {page === "risks" && <Risks {...props} />}
+        {page === "evidence" && <Evidence key={focus} {...props} />}
         {page === "data" && <Data {...props} />}
       </main>
     </div>

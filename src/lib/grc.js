@@ -2,24 +2,42 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 3;
+export const VERSION = 4;
 // Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
 export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
 export const controlState = (state, id) => ({ ...BLANK, ...state.controls[id] });
+export const localToday = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD in the user's own time zone
+const addDays = (day, n) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+// Evidence with no expiry date never expires. ISO dates compare correctly as strings.
+export function evidenceStatus(e, today) {
+  if (!e.expires) return "current";
+  if (e.expires < today) return "expired";
+  return e.expires <= addDays(today, 30) ? "expiring" : "current";
+}
+
+// An implemented control whose evidence has all expired counts only as in progress.
+// A control with no evidence linked keeps its status, so recording evidence is never a penalty.
+export function effectiveStatus(state, id, today) {
+  const s = controlState(state, id);
+  const linked = (state.evidence ?? []).filter((e) => e.controls.includes(id));
+  const stale = s.status === "done" && linked.length > 0 && linked.every((e) => evidenceStatus(e, today) === "expired");
+  return { ...s, status: stale ? "partial" : s.status, stale, evidence: linked.length };
+}
 export const mappedControls = (fwId, ref) => CONTROLS.filter((c) => c.maps[fwId]?.includes(ref));
 
 // A requirement is only as good as the controls behind it: met when every mapped
 // control is done, a gap when none has started, partial in between.
-export function assess(state, fw, ref) {
+export function assess(state, fw, ref, today = localToday()) {
   const reason = state.exclusions[reqKey(fw.id, ref)];
   const controls = mappedControls(fw.id, ref);
   if (reason) return { status: "na", reason, controls, maturity: null };
-  const states = controls.map((c) => controlState(state, c.id));
+  const states = controls.map((c) => effectiveStatus(state, c.id, today));
   const maturity = states.length ? Math.min(...states.map((s) => s.maturity)) : 0;
   let status = "partial";
   if (states.length === 0 || states.every((s) => s.status === "none")) status = "gap";
@@ -28,11 +46,11 @@ export function assess(state, fw, ref) {
   return { status, controls, maturity };
 }
 
-export function summarise(state, fw) {
+export function summarise(state, fw, today = localToday()) {
   const counts = { met: 0, partial: 0, gap: 0, na: 0 };
   let maturity = 0;
   for (const r of fw.reqs) {
-    const a = assess(state, fw, r.ref);
+    const a = assess(state, fw, r.ref, today);
     counts[a.status]++;
     maturity += a.maturity ?? 0;
   }
@@ -47,7 +65,9 @@ export function summarise(state, fw) {
 
 // Risk score is likelihood x impact on a 5x5 grid (1-25).
 export const riskLevel = (score) => (score >= 15 ? "critical" : score >= 10 ? "high" : score >= 5 ? "medium" : "low");
-export const nextRiskId = (risks) => `RSK-${String(Math.max(0, ...risks.map((r) => Number(r.id.slice(4)) || 0)) + 1).padStart(3, "0")}`;
+const nextId = (prefix) => (list) => `${prefix}-${String(Math.max(0, ...list.map((r) => Number(r.id.slice(4)) || 0)) + 1).padStart(3, "0")}`;
+export const nextRiskId = nextId("RSK");
+export const nextEvidenceId = nextId("EVD");
 
 // today is "YYYY-MM-DD"; ISO dates compare correctly as strings.
 export function riskView(r, today, appetite = DEFAULT_APPETITE) {
@@ -63,8 +83,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Version 1 had no risks and version 2 no appetite; both load with the defaults.
-  if (!isObj(raw) || ![1, 2, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Older versions lack risks (v1), appetite (v2) or evidence (v3); they load with the defaults.
+  if (!isObj(raw) || ![1, 2, 3, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -98,6 +118,18 @@ export function parseBackup(json) {
       controls: Array.isArray(r.controls) ? [...new Set(r.controls.filter((id) => known.has(id)))] : [],
       acceptedUntil: typeof r.acceptedUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.acceptedUntil) ? r.acceptedUntil : "",
       notes: text(r.notes, 2000),
+    }];
+  });
+  const date = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+  const seenEv = new Set();
+  out.evidence = (Array.isArray(raw.evidence) ? raw.evidence : []).slice(0, 2000).flatMap((e) => {
+    if (!isObj(e) || typeof e.id !== "string" || !/^EVD-\d{3,6}$/.test(e.id) || seenEv.has(e.id)) return [];
+    seenEv.add(e.id);
+    return [{
+      id: e.id, title: text(e.title, 200).trim() || e.id,
+      controls: Array.isArray(e.controls) ? [...new Set(e.controls.filter((id) => known.has(id)))] : [],
+      collected: date(e.collected), expires: date(e.expires),
+      owner: text(e.owner, 120), location: text(e.location, 500), notes: text(e.notes, 2000),
     }];
   });
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
