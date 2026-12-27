@@ -2,8 +2,9 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 1;
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {} });
+export const VERSION = 2;
+export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -42,13 +43,26 @@ export function summarise(state, fw) {
   };
 }
 
+// Risk score is likelihood x impact on a 5x5 grid (1-25).
+export const riskLevel = (score) => (score >= 15 ? "critical" : score >= 10 ? "high" : score >= 5 ? "medium" : "low");
+export const nextRiskId = (risks) => `RSK-${String(Math.max(0, ...risks.map((r) => Number(r.id.slice(4)) || 0)) + 1).padStart(3, "0")}`;
+
+// today is "YYYY-MM-DD"; ISO dates compare correctly as strings.
+export function riskView(r, today) {
+  const inherent = r.likelihood * r.impact;
+  const residual = r.resLikelihood * r.resImpact;
+  const acceptance = r.treatment !== "accept" ? null : !r.acceptedUntil ? "missing" : r.acceptedUntil < today ? "expired" : "valid";
+  return { inherent, residual, level: riskLevel(residual), acceptance, residualAboveInherent: residual > inherent };
+}
+
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  if (!isObj(raw) || raw.version !== VERSION || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Version 1 backups had no risks; they load with an empty register.
+  if (!isObj(raw) || ![1, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -64,5 +78,25 @@ export function parseBackup(json) {
     const reason = text(raw.exclusions[reqKey(fw.id, ref)], 500).trim();
     if (reason) out.exclusions[reqKey(fw.id, ref)] = reason;
   }
+  const known = new Set(CONTROLS.map((c) => c.id));
+  const seen = new Set();
+  const level = (v, d) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : d);
+  out.risks = (Array.isArray(raw.risks) ? raw.risks : []).slice(0, 1000).flatMap((r) => {
+    if (!isObj(r) || typeof r.id !== "string" || !/^RSK-\d{3,6}$/.test(r.id) || seen.has(r.id)) return [];
+    seen.add(r.id);
+    // A blank title (cleared while editing) falls back to the id rather than losing the risk.
+    const title = text(r.title, 200).trim() || r.id;
+    const likelihood = level(r.likelihood, 3), impact = level(r.impact, 3);
+    return [{
+      id: r.id, title,
+      likelihood, impact,
+      resLikelihood: level(r.resLikelihood, likelihood), resImpact: level(r.resImpact, impact),
+      treatment: TREATMENTS.includes(r.treatment) ? r.treatment : "mitigate",
+      owner: text(r.owner, 120),
+      controls: Array.isArray(r.controls) ? [...new Set(r.controls.filter((id) => known.has(id)))] : [],
+      acceptedUntil: typeof r.acceptedUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.acceptedUntil) ? r.acceptedUntil : "",
+      notes: text(r.notes, 2000),
+    }];
+  });
   return out;
 }

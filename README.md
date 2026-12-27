@@ -12,10 +12,13 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **One control library**: 35 internal controls mapped to 200 requirements.
 - **Strict scoring**: a requirement is met only when every control behind it is implemented. For SAMA it also needs maturity level 3.
 - **Exclusions with a reason**, kept out of the score.
+- **Risk register**: 5x5 likelihood and impact, inherent and residual score, treatment, owner, linked controls. An accepted risk needs an end date and is flagged once it expires.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
 
 There is no server, account or API key. Data stays in your browser, for one user on one device.
+
+![Risk register](docs/risk-register-en.png)
 
 ## Limits to know
 

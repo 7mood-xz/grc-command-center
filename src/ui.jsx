@@ -27,6 +27,7 @@ const TONES = {
   partial: "border-amber-500/30 bg-amber-500/10 text-amber-300",
   gap: "border-rose-500/30 bg-rose-500/10 text-rose-300",
   na: "border-slate-700 bg-slate-800 text-slate-300",
+  critical: "border-rose-400 bg-rose-500/25 text-rose-100",
 };
 export const Tag = ({ tone, children }) => <span className={cx("shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium", TONES[tone])}>{children}</span>;
 
