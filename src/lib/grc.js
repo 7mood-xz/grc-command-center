@@ -2,11 +2,12 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 4;
+export const VERSION = 5;
+export const SEVERITIES = ["low", "medium", "high", "critical"];
 // Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
 export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [] });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -68,6 +69,12 @@ export const riskLevel = (score) => (score >= 15 ? "critical" : score >= 10 ? "h
 const nextId = (prefix) => (list) => `${prefix}-${String(Math.max(0, ...list.map((r) => Number(r.id.slice(4)) || 0)) + 1).padStart(3, "0")}`;
 export const nextRiskId = nextId("RSK");
 export const nextEvidenceId = nextId("EVD");
+export const nextFindingId = nextId("FND");
+
+// A finding is fixed only when proof of the fix is on file and still valid.
+export const canCloseFinding = (f, state, today) =>
+  f.evidence.some((id) => { const e = state.evidence.find((x) => x.id === id); return e && evidenceStatus(e, today) !== "expired"; });
+export const findingView = (f, today) => ({ overdue: f.status === "open" && !!f.due && f.due < today });
 
 // today is "YYYY-MM-DD"; ISO dates compare correctly as strings.
 export function riskView(r, today, appetite = DEFAULT_APPETITE) {
@@ -83,8 +90,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Older versions lack risks (v1), appetite (v2) or evidence (v3); they load with the defaults.
-  if (!isObj(raw) || ![1, 2, 3, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Older versions lack risks (v1), appetite (v2), evidence (v3) or findings (v4); they load with the defaults.
+  if (!isObj(raw) || ![1, 2, 3, 4, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -130,6 +137,23 @@ export function parseBackup(json) {
       controls: Array.isArray(e.controls) ? [...new Set(e.controls.filter((id) => known.has(id)))] : [],
       collected: date(e.collected), expires: date(e.expires),
       owner: text(e.owner, 120), location: text(e.location, 500), notes: text(e.notes, 2000),
+    }];
+  });
+  const evIds = new Set(out.evidence.map((e) => e.id));
+  const seenF = new Set();
+  out.findings = (Array.isArray(raw.findings) ? raw.findings : []).slice(0, 2000).flatMap((f) => {
+    if (!isObj(f) || typeof f.id !== "string" || !/^FND-\d{3,6}$/.test(f.id) || seenF.has(f.id)) return [];
+    seenF.add(f.id);
+    const evidence = Array.isArray(f.evidence) ? [...new Set(f.evidence.filter((id) => evIds.has(id)))] : [];
+    // Closed needs proof; a file that says closed without any linked evidence is reopened. (Evidence may expire after closing; that is fine.)
+    const closed = f.status === "closed" && evidence.length > 0;
+    return [{
+      id: f.id, title: text(f.title, 200).trim() || f.id,
+      severity: SEVERITIES.includes(f.severity) ? f.severity : "medium",
+      owner: text(f.owner, 120), due: date(f.due),
+      controls: Array.isArray(f.controls) ? [...new Set(f.controls.filter((id) => known.has(id)))] : [],
+      evidence, status: closed ? "closed" : "open", closedOn: closed ? date(f.closedOn) : "",
+      notes: text(f.notes, 2000),
     }];
   });
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;

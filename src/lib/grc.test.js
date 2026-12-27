@@ -46,18 +46,19 @@ test("exclusions leave the score's denominator", () => {
 
 test("backup: round trip, and bad input is dropped or refused", () => {
   const risk = { id: "RSK-001", title: "Ransomware", likelihood: 4, impact: 5, resLikelihood: 2, resImpact: 5, treatment: "accept", owner: "CRO", controls: ["OPS-01"], acceptedUntil: "2027-06-30", notes: "" };
-  const s = { ...withControls({ "GOV-01": { status: "done", maturity: 4, owner: "CISO", notes: "" } }), exclusions: { "iso:8.4": "No code" }, risks: [risk], appetite: 15, evidence: [{ id: "EVD-001", title: "Policy approval minutes", controls: ["GOV-01"], collected: "2026-12-01", expires: "", owner: "CISO", location: "Board pack Dec 2026", notes: "" }] };
+  const s = { ...withControls({ "GOV-01": { status: "done", maturity: 4, owner: "CISO", notes: "" } }), exclusions: { "iso:8.4": "No code" }, risks: [risk], appetite: 15, evidence: [{ id: "EVD-001", title: "Policy approval minutes", controls: ["GOV-01"], collected: "2026-12-01", expires: "", owner: "CISO", location: "Board pack Dec 2026", notes: "" }],
+    findings: [{ id: "FND-001", title: "Policy not signed", severity: "high", owner: "CISO", due: "2027-01-15", controls: ["GOV-01"], evidence: ["EVD-001"], status: "closed", closedOn: "2026-12-20", notes: "" }] };
   assert.deepEqual(parseBackup(JSON.stringify(s)), s);
-  const bad = parseBackup(JSON.stringify({ version: 4, appetite: 40, evidence: [{ id: "EVD-001", title: "", controls: ["NOPE", "GOV-01"], collected: "yesterday", expires: "2027-01-01", location: 7 }, { id: "bad" }], controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
+  const bad = parseBackup(JSON.stringify({ version: 5, appetite: 40, evidence: [{ id: "EVD-001", title: "", controls: ["NOPE", "GOV-01"], collected: "yesterday", expires: "2027-01-01", location: 7 }, { id: "bad" }], controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
     risks: [{ id: "RSK-001", title: "  ", likelihood: 3 }, { id: "x", title: "bad id" }, { id: "RSK-002", title: "Keep", likelihood: 9, impact: 2, treatment: "ignore", controls: ["OPS-01", "NOPE", "OPS-01"], acceptedUntil: "soon" }, { id: "RSK-002", title: "duplicate" }] }));
-  assert.deepEqual(bad, { version: 4, appetite: 9, evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
+  assert.deepEqual(bad, { version: 5, appetite: 9, findings: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
     risks: [{ id: "RSK-001", title: "RSK-001", likelihood: 3, impact: 3, resLikelihood: 3, resImpact: 3, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "" }, { id: "RSK-002", title: "Keep", likelihood: 3, impact: 2, resLikelihood: 3, resImpact: 2, treatment: "mitigate", owner: "", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] });
-  for (const j of ["null", "[]", '{"version":5,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
+  for (const j of ["null", "[]", '{"version":6,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
 });
 
 test("version 1 data still loads, with an empty risk register", () => {
   const v1 = { version: 1, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: {} };
-  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 4, risks: [], appetite: 9, evidence: [] });
+  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 5, risks: [], appetite: 9, evidence: [], findings: [] });
   assert.equal(parseBackup(JSON.stringify({ ...v1, version: 2, risks: [] })).appetite, 9);
 });
 
@@ -94,4 +95,38 @@ test("evidence: expiry status, and an implemented control with only expired evid
   assert.equal(effectiveStatus(stale, ctl.id, "2027-01-01").stale, true);
   assert.equal(assess({ ...base, evidence: [ev("2026-06-01"), { ...ev(""), id: "EVD-002" }] }, ecc, ref, "2027-01-01").status, "met");
   assert.equal(nextEvidenceId([{ id: "EVD-004" }]), "EVD-005");
+});
+
+test("findings: close only with linked current evidence; overdue only while open", async () => {
+  const { canCloseFinding, findingView, nextFindingId } = await import("./grc.js");
+  const ev = (id, expires) => ({ id, title: id, controls: [], collected: "", expires, owner: "", location: "", notes: "" });
+  const state = { ...emptyState(), evidence: [ev("EVD-001", "2026-01-01"), ev("EVD-002", "")] };
+  const f = { id: "FND-001", title: "No MFA on VPN", severity: "high", owner: "IT", due: "2027-01-10", controls: ["IAM-01"], evidence: [], status: "open", closedOn: "", notes: "" };
+  assert.equal(canCloseFinding(f, state, "2027-01-01"), false); // no evidence
+  assert.equal(canCloseFinding({ ...f, evidence: ["EVD-001"] }, state, "2027-01-01"), false); // only expired
+  assert.equal(canCloseFinding({ ...f, evidence: ["EVD-404"] }, state, "2027-01-01"), false); // deleted evidence
+  assert.equal(canCloseFinding({ ...f, evidence: ["EVD-001", "EVD-002"] }, state, "2027-01-01"), true);
+  assert.equal(findingView(f, "2027-01-10").overdue, false);
+  assert.equal(findingView(f, "2027-01-11").overdue, true);
+  assert.equal(findingView({ ...f, status: "closed" }, "2027-02-01").overdue, false);
+  assert.equal(findingView({ ...f, due: "" }, "2030-01-01").overdue, false);
+  assert.equal(nextFindingId([{ id: "FND-007" }]), "FND-008");
+});
+
+test("findings in backups: validated, and a closed finding with no evidence reopens", () => {
+  const raw = { version: 5, controls: {}, exclusions: {}, risks: [], appetite: 9,
+    evidence: [{ id: "EVD-001", title: "Scan", controls: [], collected: "", expires: "", owner: "", location: "", notes: "" }],
+    findings: [
+      { id: "FND-001", title: "Closed ok", severity: "critical", owner: "A", due: "2027-01-01", controls: ["IAM-01", "NOPE"], evidence: ["EVD-001", "EVD-999"], status: "closed", closedOn: "2027-01-02", notes: "" },
+      { id: "FND-002", title: "Closed without proof", severity: "weird", due: "soon", status: "closed", closedOn: "2027-01-02" },
+      { id: "FND-002", title: "duplicate" }, { id: "x" },
+    ] };
+  const out = parseBackup(JSON.stringify(raw)).findings;
+  assert.deepEqual(out, [
+    { id: "FND-001", title: "Closed ok", severity: "critical", owner: "A", due: "2027-01-01", controls: ["IAM-01"], evidence: ["EVD-001"], status: "closed", closedOn: "2027-01-02", notes: "" },
+    { id: "FND-002", title: "Closed without proof", severity: "medium", owner: "", due: "", controls: [], evidence: [], status: "open", closedOn: "", notes: "" },
+  ]);
+  const v4 = { version: 4, controls: {}, exclusions: {}, risks: [], appetite: 9, evidence: [] };
+  assert.deepEqual(parseBackup(JSON.stringify(v4)).findings, []);
+  assert.equal(parseBackup(JSON.stringify(v4)).version, 5);
 });

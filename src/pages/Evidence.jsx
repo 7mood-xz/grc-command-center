@@ -32,7 +32,16 @@ export default function Evidence({ state, update, t, L, go, focus }) {
   };
   const remove = (e) => {
     if (!confirm(t(`Delete ${e.id} “${e.title}”?`, `حذف ${e.id} «${e.title}»؟`))) return;
-    update((s) => ({ ...s, evidence: s.evidence.filter((x) => x.id !== e.id) }));
+    // Also unlink it from findings; a closed finding left with no proof reopens, matching the rule on load.
+    update((s) => ({
+      ...s,
+      evidence: s.evidence.filter((x) => x.id !== e.id),
+      findings: s.findings.map((f) => {
+        if (!f.evidence.includes(e.id)) return f;
+        const evidence = f.evidence.filter((x) => x !== e.id);
+        return { ...f, evidence, ...(f.status === "closed" && !evidence.length && { status: "open", closedOn: "" }) };
+      }),
+    }));
     setOpen(null);
   };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Database, FileCheck2, Library, ListChecks, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ClipboardList, Database, Library, ListChecks, ShieldCheck } from "lucide-react";
 import { emptyState, parseBackup } from "./lib/grc.js";
 import { cx } from "./ui.jsx";
 import Frameworks from "./pages/Frameworks.jsx";
@@ -7,6 +7,7 @@ import Controls from "./pages/Controls.jsx";
 import Data from "./pages/Data.jsx";
 import Risks from "./pages/Risks.jsx";
 import Evidence from "./pages/Evidence.jsx";
+import Findings from "./pages/Findings.jsx";
 
 const KEY = "grc-command-center";
 const LANG = "grc-command-center:lang";
@@ -62,11 +63,14 @@ export default function App() {
   const nav = [
     ["frameworks", Library, t("Frameworks", "الأطر")],
     ["controls", ListChecks, t("Controls", "الضوابط")],
-    ["risks", ShieldAlert, t("Risks", "المخاطر")],
-    ["evidence", FileCheck2, t("Evidence", "الأدلة")],
+    ["risks", ClipboardList, t("Registers", "السجلات")],
     ["data", Database, t("My data", "بياناتي")],
   ];
   const props = { state, update, t, L, go, focus };
+  // Risks, evidence and findings share one tab so the phone bar keeps five entries.
+  const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")]];
+  const inRegisters = REGISTERS.some(([k]) => k === page);
+  const navActive = (k) => page === k || (k === "risks" && inRegisters);
 
   return (
     <div className="min-h-screen pb-20 sm:pb-0">
@@ -75,10 +79,10 @@ export default function App() {
           <div className="flex items-center gap-2.5 font-semibold"><ShieldCheck size={22} className="text-indigo-400" aria-hidden />{t("GRC Command Center", "مركز قيادة GRC")}</div>
           <nav aria-label={t("Main", "الرئيسية")} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] sm:static sm:gap-1 sm:border-0 sm:pb-0">
             {nav.map(([k, Icon, label]) => (
-              <button key={k} onClick={() => go(k)} aria-current={page === k ? "page" : undefined}
-                className={cx("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs font-medium sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", page === k ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
-                {page === k && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-indigo-400 sm:hidden" />}
-                <Icon size={18} aria-hidden className={page === k ? "text-indigo-300" : undefined} />{label}
+              <button key={k} onClick={() => go(k)} aria-current={navActive(k) ? "page" : undefined}
+                className={cx("relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap px-3 text-xs font-medium sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-lg sm:text-sm", navActive(k) ? "text-white sm:bg-slate-800" : "text-slate-400 hover:text-slate-200")}>
+                {navActive(k) && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-indigo-400 sm:hidden" />}
+                <Icon size={18} aria-hidden className={navActive(k) ? "text-indigo-300" : undefined} />{label}
               </button>
             ))}
           </nav>
@@ -95,10 +99,19 @@ export default function App() {
       )}
 
       <main className="mx-auto max-w-5xl px-4 py-6">
+        {inRegisters && (
+          <nav aria-label={t("Registers", "السجلات")} className="mb-5 flex rounded-xl border border-slate-800 bg-slate-900 p-1">
+            {REGISTERS.map(([k, label]) => (
+              <button key={k} onClick={() => go(k)} aria-current={page === k ? "page" : undefined}
+                className={cx("min-h-11 flex-1 rounded-lg px-3 text-sm font-medium", page === k ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200")}>{label}</button>
+            ))}
+          </nav>
+        )}
         {page === "frameworks" && <Frameworks {...props} />}
         {page === "controls" && <Controls key={focus} {...props} />}
         {page === "risks" && <Risks {...props} />}
         {page === "evidence" && <Evidence key={focus} {...props} />}
+        {page === "findings" && <Findings key={focus} {...props} />}
         {page === "data" && <Data {...props} />}
       </main>
     </div>
