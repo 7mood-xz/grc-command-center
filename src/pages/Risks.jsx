@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { CONTROLS } from "../data/controls.js";
 import { controlState, localToday, nextRiskId, riskLevel, riskView, TREATMENTS } from "../lib/grc.js";
@@ -7,9 +7,10 @@ import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 const LEVEL_TONE = { low: "met", medium: "partial", high: "gap", critical: "critical" };
 const LEVELS = ["critical", "high", "medium", "low"];
 
-export default function Risks({ state, update, t, L, go }) {
+export default function Risks({ state, update, t, L, go, focus }) {
   const [title, setTitle] = useState("");
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(focus);
+  useEffect(() => { if (focus) document.getElementById(focus)?.scrollIntoView({ block: "center" }); }, [focus]);
   const [mode, setMode] = useState("residual");
   const [cell, setCell] = useState(null); // [likelihood, impact] picked on the heat map
   const today = localToday();
@@ -86,7 +87,7 @@ export default function Risks({ state, update, t, L, go }) {
       <Card className="divide-y divide-slate-800">
         {rows.length === 0 && <p className="p-8 text-center text-sm text-slate-400">{t("No risks yet. Add the first one above.", "لا توجد مخاطر بعد. أضف أول خطر من الأعلى.")}</p>}
         {shown.map(({ r, v }) => (
-          <div key={r.id}>
+          <div key={r.id} id={r.id}>
             <button aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-start hover:bg-slate-800/40">
               <Ref>{r.id}</Ref>
               <span className="min-w-40 flex-1 text-sm">{r.title.trim() || r.id}{r.owner && <span className="mt-0.5 block text-xs text-slate-400">{r.owner}</span>}</span>

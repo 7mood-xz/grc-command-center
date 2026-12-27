@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ClipboardList, Database, Library, ListChecks, ShieldCheck } from "lucide-react";
+import { BellRing, ClipboardList, Database, Library, ListChecks, ShieldCheck } from "lucide-react";
 import { emptyState, parseBackup } from "./lib/grc.js";
 import { cx } from "./ui.jsx";
 import Frameworks from "./pages/Frameworks.jsx";
@@ -8,6 +8,7 @@ import Data from "./pages/Data.jsx";
 import Risks from "./pages/Risks.jsx";
 import Evidence from "./pages/Evidence.jsx";
 import Findings from "./pages/Findings.jsx";
+import Overview from "./pages/Overview.jsx";
 
 const KEY = "grc-command-center";
 const LANG = "grc-command-center:lang";
@@ -29,7 +30,7 @@ export default function App() {
   const [state, setState] = useState(initial.state);
   const [problem, setProblem] = useState(initial.problem);
   const [lang, setLang] = useState(savedLang);
-  const [page, setPage] = useState("frameworks");
+  const [page, setPage] = useState("overview");
   const [focus, setFocus] = useState(null);
   const latest = useRef(state);
 
@@ -61,6 +62,7 @@ export default function App() {
 
   const go = (p, f = null) => { setPage(p); setFocus(f); window.scrollTo(0, 0); };
   const nav = [
+    ["overview", BellRing, t("Overview", "نظرة عامة")],
     ["frameworks", Library, t("Frameworks", "الأطر")],
     ["controls", ListChecks, t("Controls", "الضوابط")],
     ["risks", ClipboardList, t("Registers", "السجلات")],
@@ -109,7 +111,8 @@ export default function App() {
         )}
         {page === "frameworks" && <Frameworks {...props} />}
         {page === "controls" && <Controls key={focus} {...props} />}
-        {page === "risks" && <Risks {...props} />}
+        {page === "overview" && <Overview {...props} />}
+        {page === "risks" && <Risks key={focus} {...props} />}
         {page === "evidence" && <Evidence key={focus} {...props} />}
         {page === "findings" && <Findings key={focus} {...props} />}
         {page === "data" && <Data {...props} />}

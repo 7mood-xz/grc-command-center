@@ -130,3 +130,24 @@ test("findings in backups: validated, and a closed finding with no evidence reop
   assert.deepEqual(parseBackup(JSON.stringify(v4)).findings, []);
   assert.equal(parseBackup(JSON.stringify(v4)).version, 5);
 });
+
+test("overview: lists what needs attention today", async () => {
+  const { attention } = await import("./grc.js");
+  const risk = (id, extra) => ({ id, title: id, likelihood: 5, impact: 5, resLikelihood: 1, resImpact: 1, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "", ...extra });
+  const ev = (id, expires) => ({ id, title: id, controls: [], collected: "", expires, owner: "", location: "", notes: "" });
+  const fnd = (id, due, status = "open") => ({ id, title: id, severity: "high", owner: "", due, controls: [], evidence: [], status, closedOn: "", notes: "" });
+  const state = { ...emptyState(), appetite: 9,
+    risks: [risk("RSK-001", { resLikelihood: 2, resImpact: 5 }), risk("RSK-002", { resLikelihood: 3, resImpact: 3 }),
+      risk("RSK-003", { treatment: "accept", acceptedUntil: "2027-01-31" }), risk("RSK-004", { treatment: "accept", acceptedUntil: "2027-02-01" }),
+      risk("RSK-005", { treatment: "accept", acceptedUntil: "2026-12-01" }), risk("RSK-006", { treatment: "accept", acceptedUntil: "" })],
+    evidence: [ev("EVD-001", "2026-12-31"), ev("EVD-002", "2027-01-01"), ev("EVD-003", "")],
+    findings: [fnd("FND-001", "2026-12-31"), fnd("FND-002", "2027-01-01"), fnd("FND-003", "2026-01-01", "closed")] };
+  const a = attention(state, "2027-01-01");
+  assert.deepEqual(a.expiredEvidence.map((x) => x.id), ["EVD-001"]);
+  assert.deepEqual(a.overdueFindings.map((x) => x.id), ["FND-001"]);
+  assert.deepEqual(a.risksAboveAppetite.map((x) => x.id), ["RSK-001"]); // 10 > 9; 9 is within appetite
+  // Accepted risks with no end date, an end date passed, or one within 30 days; missing dates first, then soonest.
+  assert.deepEqual(a.acceptanceDue.map((x) => x.id), ["RSK-006", "RSK-005", "RSK-003"]);
+  assert.equal(attention(emptyState(), "2027-01-01").total, 0);
+  assert.equal(a.total, 6);
+});

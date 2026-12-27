@@ -159,3 +159,16 @@ export function parseBackup(json) {
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
   return out;
 }
+
+// Everything that needs someone's attention today, each list sorted most urgent first.
+export function attention(state, today) {
+  const soon = addDays(today, 30);
+  const byDate = (key) => (a, b) => (a[key] || "").localeCompare(b[key] || "") || a.id.localeCompare(b.id);
+  const expiredEvidence = state.evidence.filter((e) => evidenceStatus(e, today) === "expired").sort(byDate("expires"));
+  const overdueFindings = state.findings.filter((f) => findingView(f, today).overdue).sort(byDate("due"));
+  const risksAboveAppetite = state.risks.filter((r) => riskView(r, today, state.appetite).aboveAppetite)
+    .sort((a, b) => b.resLikelihood * b.resImpact - a.resLikelihood * a.resImpact || a.id.localeCompare(b.id));
+  const acceptanceDue = state.risks.filter((r) => r.treatment === "accept" && (!r.acceptedUntil || r.acceptedUntil <= soon)).sort(byDate("acceptedUntil"));
+  return { expiredEvidence, overdueFindings, risksAboveAppetite, acceptanceDue,
+    total: expiredEvidence.length + overdueFindings.length + risksAboveAppetite.length + acceptanceDue.length };
+}
