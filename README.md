@@ -13,6 +13,7 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **Strict scoring**: a requirement is met only when every control behind it is implemented. For SAMA it also needs maturity level 3.
 - **Exclusions with a reason**, kept out of the score.
 - **Risk register**: 5x5 likelihood and impact, inherent and residual score, treatment, owner, linked controls. An accepted risk needs an end date and is flagged once it expires.
+- **Heat map and risk appetite**: inherent or residual 5x5 heat map; tap a cell to list its risks. Risks whose residual score is above the appetite you set are flagged.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
 

@@ -2,9 +2,11 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 2;
+export const VERSION = 3;
+// Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
+export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [] });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -48,11 +50,11 @@ export const riskLevel = (score) => (score >= 15 ? "critical" : score >= 10 ? "h
 export const nextRiskId = (risks) => `RSK-${String(Math.max(0, ...risks.map((r) => Number(r.id.slice(4)) || 0)) + 1).padStart(3, "0")}`;
 
 // today is "YYYY-MM-DD"; ISO dates compare correctly as strings.
-export function riskView(r, today) {
+export function riskView(r, today, appetite = DEFAULT_APPETITE) {
   const inherent = r.likelihood * r.impact;
   const residual = r.resLikelihood * r.resImpact;
   const acceptance = r.treatment !== "accept" ? null : !r.acceptedUntil ? "missing" : r.acceptedUntil < today ? "expired" : "valid";
-  return { inherent, residual, level: riskLevel(residual), acceptance, residualAboveInherent: residual > inherent };
+  return { inherent, residual, level: riskLevel(residual), acceptance, residualAboveInherent: residual > inherent, aboveAppetite: residual > appetite };
 }
 
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -61,8 +63,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Version 1 backups had no risks; they load with an empty register.
-  if (!isObj(raw) || ![1, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Version 1 had no risks and version 2 no appetite; both load with the defaults.
+  if (!isObj(raw) || ![1, 2, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -98,5 +100,6 @@ export function parseBackup(json) {
       notes: text(r.notes, 2000),
     }];
   });
+  if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
   return out;
 }

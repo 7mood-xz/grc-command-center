@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { CONTROLS } from "../data/controls.js";
-import { controlState, nextRiskId, riskView, TREATMENTS } from "../lib/grc.js";
+import { controlState, nextRiskId, riskLevel, riskView, TREATMENTS } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 
 const LEVEL_TONE = { low: "met", medium: "partial", high: "gap", critical: "critical" };
@@ -11,11 +11,16 @@ const localToday = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD in t
 export default function Risks({ state, update, t, L, go }) {
   const [title, setTitle] = useState("");
   const [open, setOpen] = useState(null);
+  const [mode, setMode] = useState("residual");
+  const [cell, setCell] = useState(null); // [likelihood, impact] picked on the heat map
   const today = localToday();
 
   const levelName = { low: t("Low", "منخفض"), medium: t("Medium", "متوسط"), high: t("High", "مرتفع"), critical: t("Critical", "حرِج") };
-  const rows = state.risks.map((r) => ({ r, v: riskView(r, today) })).sort((a, b) => b.v.residual - a.v.residual || a.r.id.localeCompare(b.r.id));
+  const rows = state.risks.map((r) => ({ r, v: riskView(r, today, state.appetite) })).sort((a, b) => b.v.residual - a.v.residual || a.r.id.localeCompare(b.r.id));
   const count = (lvl) => rows.filter((x) => x.v.level === lvl).length;
+  const at = (r) => (mode === "residual" ? [r.resLikelihood, r.resImpact] : [r.likelihood, r.impact]);
+  const shown = cell ? rows.filter(({ r }) => at(r)[0] === cell[0] && at(r)[1] === cell[1]) : rows;
+  const above = rows.filter((x) => x.v.aboveAppetite).length;
   const set = (id, patch) => update((s) => ({ ...s, risks: s.risks.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
 
   const add = (e) => {
@@ -46,6 +51,26 @@ export default function Risks({ state, update, t, L, go }) {
         ))}
       </div>
 
+      <Card className="mb-5 p-4">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div role="group" aria-label={t("Heat map view", "عرض الخريطة")} className="flex rounded-lg border border-slate-700 p-0.5 text-sm">
+            {[["inherent", t("Inherent", "الكامن")], ["residual", t("Residual", "المتبقي")]].map(([k, label]) => (
+              <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); setCell(null); }} className={cx("min-h-10 rounded-md px-3", mode === k ? "bg-slate-700 text-white" : "text-slate-400")}>{label}</button>
+            ))}
+          </div>
+          <label className="text-xs text-slate-400">{t("Risk appetite: accept residual scores up to", "شهية المخاطر: قبول الدرجة المتبقية حتى")}
+            <select className={cx(field, "mt-1 sm:w-48")} value={state.appetite} onChange={(e) => update((s) => ({ ...s, appetite: Number(e.target.value) }))}>
+              {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} · {levelName[riskLevel(n)]}</option>)}
+            </select>
+          </label>
+        </div>
+        <HeatMap {...{ rows, at, cell, setCell, appetite: state.appetite, mode, t }} />
+        <p className="mt-3 text-sm">
+          {above === 0 ? <span className="text-emerald-300">{t("All risks are within appetite.", "كل المخاطر ضمن الشهية.")}</span>
+            : <span className="text-rose-300">{t(`${above} risk(s) above appetite need treatment.`, `${above} خطر فوق الشهية تحتاج معالجة.`)}</span>}
+        </p>
+      </Card>
+
       <form onSubmit={add} className="mb-4 flex flex-wrap items-end gap-3">
         <label className="min-w-52 flex-1 text-xs text-slate-400">{t("New risk", "خطر جديد")}
           <input className={cx(field, "mt-1")} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("e.g. Ransomware encrypts file servers", "مثال: فيروس فدية يشفّر خوادم الملفات")} />
@@ -53,13 +78,20 @@ export default function Risks({ state, update, t, L, go }) {
         <Btn primary icon={Plus} disabled={!title.trim()}>{t("Add risk", "إضافة خطر")}</Btn>
       </form>
 
+      {cell && (
+        <p className="mb-2 flex flex-wrap items-center gap-3 text-sm text-slate-300">
+          {t(`Showing ${shown.length} risk(s) at likelihood ${cell[0]}, impact ${cell[1]} (${mode}).`, `عرض ${shown.length} خطر عند الاحتمال ${cell[0]} والأثر ${cell[1]} (${mode === "residual" ? "المتبقي" : "الكامن"}).`)}
+          <Btn onClick={() => setCell(null)}>{t("Show all", "عرض الكل")}</Btn>
+        </p>
+      )}
       <Card className="divide-y divide-slate-800">
         {rows.length === 0 && <p className="p-8 text-center text-sm text-slate-400">{t("No risks yet. Add the first one above.", "لا توجد مخاطر بعد. أضف أول خطر من الأعلى.")}</p>}
-        {rows.map(({ r, v }) => (
+        {shown.map(({ r, v }) => (
           <div key={r.id}>
             <button aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-start hover:bg-slate-800/40">
               <Ref>{r.id}</Ref>
               <span className="min-w-40 flex-1 text-sm">{r.title.trim() || r.id}{r.owner && <span className="mt-0.5 block text-xs text-slate-400">{r.owner}</span>}</span>
+              {v.aboveAppetite && <Tag tone="gap">{t("Above appetite", "فوق الشهية")}</Tag>}
               {v.acceptance === "expired" && <Tag tone="gap">{t("Acceptance expired", "انتهى القبول")}</Tag>}
               {v.acceptance === "missing" && <Tag tone="partial">{t("No acceptance date", "بدون تاريخ قبول")}</Tag>}
               <span className="flex items-center gap-1.5 text-xs text-slate-400" dir="ltr">
@@ -71,6 +103,39 @@ export default function Risks({ state, update, t, L, go }) {
         ))}
       </Card>
     </>
+  );
+}
+
+const CELL = { low: "bg-emerald-500/20", medium: "bg-amber-500/25", high: "bg-orange-500/30", critical: "bg-rose-500/40" };
+
+// 5x5 grid, impact rows from 5 (top) to 1, likelihood columns 1 to 5. Kept left-to-right in both languages, as risk matrices are drawn.
+function HeatMap({ rows, at, cell, setCell, appetite, mode, t }) {
+  const n = (l, i) => rows.filter(({ r }) => at(r)[0] === l && at(r)[1] === i).length;
+  return (
+    <div dir="ltr" className="mx-auto max-w-md text-xs text-slate-400">
+      <div className="mb-1" dir="auto">↑ {t("Impact", "الأثر")}</div>
+      <div>
+        <div className="grid grid-cols-[1.25rem_repeat(5,minmax(0,1fr))] gap-1">
+          {[5, 4, 3, 2, 1].map((i) => [
+            <span key={`i${i}`} className="flex items-center justify-center tabular-nums">{i}</span>,
+            ...[1, 2, 3, 4, 5].map((l) => {
+              const count = n(l, i), score = l * i, picked = cell?.[0] === l && cell?.[1] === i;
+              return (
+                <button key={`${l}-${i}`} disabled={!count} onClick={() => setCell(picked ? null : [l, i])} aria-pressed={picked}
+                  aria-label={t(`Likelihood ${l}, impact ${i}, score ${score}: ${count} ${mode} risk(s)${score > appetite ? ", above appetite" : ""}`, `الاحتمال ${l}، الأثر ${i}، الدرجة ${score}: ${count} خطر${score > appetite ? "، فوق الشهية" : ""}`)}
+                  className={cx("flex aspect-square min-h-11 flex-col items-center justify-center rounded-md border text-base font-semibold tabular-nums text-white", CELL[riskLevel(score)],
+                    score > appetite ? "border-slate-300/50" : "border-transparent", picked && "ring-2 ring-indigo-400", !count && "font-normal text-slate-500")}>
+                  {count || "·"}
+                </button>
+              );
+            }),
+          ])}
+          <span />
+          {[1, 2, 3, 4, 5].map((l) => <span key={l} className="text-center tabular-nums">{l}</span>)}
+        </div>
+        <div className="mt-1 text-center">{t("Likelihood", "الاحتمال")} →</div>
+      </div>
+    </div>
   );
 }
 

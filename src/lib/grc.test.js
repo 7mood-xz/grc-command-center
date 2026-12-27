@@ -46,28 +46,31 @@ test("exclusions leave the score's denominator", () => {
 
 test("backup: round trip, and bad input is dropped or refused", () => {
   const risk = { id: "RSK-001", title: "Ransomware", likelihood: 4, impact: 5, resLikelihood: 2, resImpact: 5, treatment: "accept", owner: "CRO", controls: ["OPS-01"], acceptedUntil: "2027-06-30", notes: "" };
-  const s = { ...withControls({ "GOV-01": { status: "done", maturity: 4, owner: "CISO", notes: "" } }), exclusions: { "iso:8.4": "No code" }, risks: [risk] };
+  const s = { ...withControls({ "GOV-01": { status: "done", maturity: 4, owner: "CISO", notes: "" } }), exclusions: { "iso:8.4": "No code" }, risks: [risk], appetite: 15 };
   assert.deepEqual(parseBackup(JSON.stringify(s)), s);
-  const bad = parseBackup(JSON.stringify({ version: 2, controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
+  const bad = parseBackup(JSON.stringify({ version: 3, appetite: 40, controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
     risks: [{ id: "RSK-001", title: "  ", likelihood: 3 }, { id: "x", title: "bad id" }, { id: "RSK-002", title: "Keep", likelihood: 9, impact: 2, treatment: "ignore", controls: ["OPS-01", "NOPE", "OPS-01"], acceptedUntil: "soon" }, { id: "RSK-002", title: "duplicate" }] }));
-  assert.deepEqual(bad, { version: 2, controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
+  assert.deepEqual(bad, { version: 3, appetite: 9, controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
     risks: [{ id: "RSK-001", title: "RSK-001", likelihood: 3, impact: 3, resLikelihood: 3, resImpact: 3, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "" }, { id: "RSK-002", title: "Keep", likelihood: 3, impact: 2, resLikelihood: 3, resImpact: 2, treatment: "mitigate", owner: "", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] });
-  for (const j of ["null", "[]", '{"version":3,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
+  for (const j of ["null", "[]", '{"version":4,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
 });
 
 test("version 1 data still loads, with an empty risk register", () => {
   const v1 = { version: 1, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: {} };
-  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 2, risks: [] });
+  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 3, risks: [], appetite: 9 });
+  assert.equal(parseBackup(JSON.stringify({ ...v1, version: 2, risks: [] })).appetite, 9);
 });
 
 test("risk scoring, levels, acceptance expiry and ids", () => {
   assert.deepEqual([1, 4, 5, 9, 10, 14, 15, 25].map(riskLevel), ["low", "low", "medium", "medium", "high", "high", "critical", "critical"]);
   const r = { likelihood: 4, impact: 5, resLikelihood: 2, resImpact: 3, treatment: "accept", acceptedUntil: "2027-01-31" };
-  assert.deepEqual(riskView(r, "2027-01-31"), { inherent: 20, residual: 6, level: "medium", acceptance: "valid", residualAboveInherent: false });
+  assert.deepEqual(riskView(r, "2027-01-31"), { inherent: 20, residual: 6, level: "medium", acceptance: "valid", residualAboveInherent: false, aboveAppetite: false });
   assert.equal(riskView(r, "2027-02-01").acceptance, "expired");
   assert.equal(riskView({ ...r, acceptedUntil: "" }, "2027-01-01").acceptance, "missing");
   assert.equal(riskView({ ...r, treatment: "mitigate" }, "2030-01-01").acceptance, null);
   assert.equal(riskView({ ...r, resLikelihood: 5, resImpact: 5 }, "2027-01-01").residualAboveInherent, true);
+  assert.equal(riskView(r, "2027-01-01", 5).aboveAppetite, true);
+  assert.equal(riskView(r, "2027-01-01", 6).aboveAppetite, false);
   assert.equal(nextRiskId([]), "RSK-001");
   assert.equal(nextRiskId([{ id: "RSK-009" }, { id: "RSK-002" }]), "RSK-010");
 });
