@@ -1,1 +1,41 @@
-# grc-command-center
+# GRC Command Center · مركز قيادة GRC
+
+A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set the status of a control once and see the result across five frameworks.
+
+أداة ثنائية اللغة لتقييم الفجوات. حدّد حالة الضابط مرة واحدة وشاهد أثرها على خمسة أطر.
+
+![Gap assessment](docs/frameworks-en.png)
+
+## What works today
+
+- **Five frameworks**: NCA ECC-2:2024, SAMA CSF 1.0, ISO/IEC 27001:2022 Annex A, NIST CSF 2.0 and the Saudi Personal Data Protection Law (PDPL).
+- **One control library**: 35 internal controls mapped to 200 requirements.
+- **Strict scoring**: a requirement is met only when every control behind it is implemented. For SAMA it also needs maturity level 3.
+- **Exclusions with a reason**, kept out of the score.
+- **Backup and restore** as a JSON file.
+- Arabic right-to-left and English, on phone and desktop.
+
+There is no server, account or API key. Data stays in your browser, for one user on one device.
+
+## Limits to know
+
+- ECC and SAMA are assessed by subdomain and NIST by category, not by each individual control.
+- Requirement labels are short summaries written for this project. The official texts are not included, so check them before a formal submission.
+- The mappings between controls and frameworks are this project's own judgement, not an official crosswalk.
+
+## Run it
+
+```bash
+npm install
+npm run dev     # local development
+npm test        # scoring, mapping and backup tests
+npm run build   # static site in dist/
+```
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md).
+
+## Licence
+
+[MIT](LICENSE). Framework names belong to their publishers. This project is not affiliated with them.

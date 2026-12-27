@@ -1,0 +1,46 @@
+// Internal control library: one control, mapped once, counts toward every framework.
+// The mappings are this project's own judgement, not an official crosswalk.
+const c = (id, en, ar, maps) => ({
+  id, en, ar,
+  maps: Object.fromEntries(Object.entries(maps).map(([fw, refs]) => [
+    fw, refs.split(" ").map((r) => (fw === "pdpl" ? `Art. ${r}` : r)),
+  ])),
+});
+
+export const CONTROLS = [
+  c("GOV-01", "Approved security strategy and governance committee", "استراتيجية أمنية معتمدة ولجنة حوكمة", { ecc: "1-1 1-2", sama: "3.1.1 3.1.2", iso: "5.4", nist: "GV.OC GV.OV" }),
+  c("GOV-02", "Policies and procedures approved, published and reviewed", "سياسات وإجراءات معتمدة ومنشورة ومراجعة", { ecc: "1-3", sama: "3.1.3", iso: "5.1 5.10 5.37", nist: "GV.PO" }),
+  c("GOV-03", "Security roles assigned with conflicting duties separated", "أدوار أمنية محددة مع فصل المهام المتعارضة", { ecc: "1-4", sama: "3.1.4", iso: "5.2 5.3", nist: "GV.RR" }),
+  c("GOV-04", "Risk assessment and treatment process", "عملية تقييم المخاطر ومعالجتها", { ecc: "1-5", sama: "3.2.1", nist: "GV.RM ID.RA" }),
+  c("GOV-05", "Register of legal, regulatory and contractual duties", "سجل المتطلبات النظامية والتنظيمية والتعاقدية", { ecc: "1-7", sama: "3.2.2 3.2.3", iso: "5.5 5.6 5.31 5.32 5.33", nist: "GV.OC" }),
+  c("GOV-06", "Independent review and internal audit programme", "برنامج مراجعة مستقلة وتدقيق داخلي", { ecc: "1-8", sama: "3.2.4 3.2.5", iso: "5.35 5.36 8.34", nist: "GV.OV ID.IM" }),
+  c("GOV-07", "Security checks in projects and change management", "متطلبات أمنية في المشاريع وإدارة التغيير", { ecc: "1-6", sama: "3.1.5 3.3.7", iso: "5.8 8.19 8.32", nist: "PR.PS" }),
+  c("HR-01", "Screening, contract terms, confidentiality and exit process", "التحقق والعقود والسرية وإجراءات انتهاء الخدمة", { ecc: "1-9", sama: "3.3.1", iso: "5.11 6.1 6.2 6.4 6.5 6.6", nist: "GV.RR", pdpl: "41" }),
+  c("HR-02", "Awareness programme and role-based training", "برنامج توعية وتدريب حسب الدور", { ecc: "1-10", sama: "3.1.6 3.1.7", iso: "6.3 6.8", nist: "PR.AT" }),
+  c("AST-01", "Complete asset inventory with owners", "جرد كامل للأصول مع تحديد المالكين", { ecc: "2-1", sama: "3.3.3", iso: "5.9", nist: "ID.AM" }),
+  c("AST-02", "Secure disposal of data, media and equipment", "إتلاف آمن للبيانات والوسائط والمعدات", { ecc: "2-7", sama: "3.3.11", iso: "7.10 7.14 8.10", nist: "ID.AM PR.DS", pdpl: "18" }),
+  c("IAM-01", "Identity lifecycle and periodic access review", "دورة حياة الهويات ومراجعة دورية للصلاحيات", { ecc: "2-2", sama: "3.3.5", iso: "5.15 5.16 5.18 8.3", nist: "PR.AA" }),
+  c("IAM-02", "Multi-factor sign-in and privileged access control", "مصادقة متعددة العوامل وضبط الصلاحيات المميزة", { ecc: "2-2", sama: "3.3.5", iso: "5.17 8.2 8.4 8.5 8.18", nist: "PR.AA" }),
+  c("END-01", "Hardened and malware-protected devices, including mobile", "أجهزة محصّنة ومحمية من البرمجيات الخبيثة وتشمل المحمولة", { ecc: "2-3 2-6", sama: "3.3.8 3.3.10", iso: "6.7 7.9 8.1 8.7 8.9", nist: "PR.PS" }),
+  c("NET-01", "Segmented and filtered network", "شبكة معزولة ومفلترة", { ecc: "2-5", sama: "3.3.4 3.3.8", iso: "8.20 8.21 8.22 8.23", nist: "PR.IR" }),
+  c("NET-02", "Email authentication and anti-phishing", "توثيق البريد ومكافحة التصيد", { ecc: "2-4", sama: "3.3.8", iso: "5.14", nist: "PR.PS" }),
+  c("DAT-01", "Data classification, labelling and leakage prevention", "تصنيف البيانات ووسمها ومنع تسربها", { ecc: "2-7", sama: "3.3.3", iso: "5.12 5.13 5.14 8.11 8.12", nist: "PR.DS", pdpl: "19" }),
+  c("DAT-02", "Encryption and key management", "التشفير وإدارة المفاتيح", { ecc: "2-8", sama: "3.3.9", iso: "8.24", nist: "PR.DS", pdpl: "19" }),
+  c("OPS-01", "Backups with tested restores", "نسخ احتياطية مع اختبار الاستعادة", { ecc: "2-9", sama: "3.3.8", iso: "8.13", nist: "PR.DS RC.RP" }),
+  c("OPS-02", "Vulnerability scanning and patching deadlines", "فحص الثغرات ومهل محددة للتحديثات", { ecc: "2-10", sama: "3.3.17", iso: "8.8", nist: "ID.RA PR.PS" }),
+  c("OPS-03", "Penetration tests with tracked remediation", "اختبارات اختراق مع متابعة المعالجة", { ecc: "2-11", sama: "3.3.17", iso: "8.29", nist: "ID.IM" }),
+  c("OPS-04", "Central logging and monitoring", "تجميع السجلات والمراقبة المركزية", { ecc: "2-12", sama: "3.3.14", iso: "8.15 8.16 8.17", nist: "DE.CM DE.AE" }),
+  c("OPS-05", "Threat intelligence", "استخبارات التهديدات", { ecc: "2-13", sama: "3.3.16", iso: "5.7", nist: "ID.RA DE.AE" }),
+  c("INC-01", "Incident response plan, exercised and reviewed", "خطة استجابة للحوادث مع تمارين ومراجعة", { ecc: "2-13", sama: "3.3.15", iso: "5.24 5.25 5.26 5.27 5.28", nist: "RS.MA RS.AN RS.CO RS.MI RC.CO", pdpl: "20" }),
+  c("BCM-01", "Business continuity and disaster recovery, tested", "استمرارية الأعمال والتعافي من الكوارث مع الاختبار", { ecc: "3-1", iso: "5.29 5.30 8.6 8.14", nist: "PR.IR RC.RP RC.CO" }),
+  c("PHY-01", "Physical access control and monitoring", "التحكم بالدخول المادي ومراقبته", { ecc: "2-14", sama: "3.3.2", iso: "7.1 7.2 7.3 7.4 7.6 7.7", nist: "PR.AA DE.CM" }),
+  c("PHY-02", "Environmental and equipment protection", "حماية المعدات من المخاطر البيئية", { ecc: "2-14", sama: "3.3.2", iso: "7.5 7.8 7.11 7.12 7.13", nist: "PR.IR" }),
+  c("APP-01", "Secure development and application testing", "التطوير الآمن واختبار التطبيقات", { ecc: "2-15", sama: "3.3.6", iso: "8.25 8.26 8.27 8.28 8.29 8.30 8.31 8.33", nist: "PR.PS" }),
+  c("FIN-01", "Safeguards for payment and e-banking channels", "ضوابط قنوات المدفوعات والخدمات المصرفية", { sama: "3.3.12 3.3.13" }),
+  c("TPR-01", "Supplier due diligence, contracts and monitoring", "تقييم الموردين وعقودهم ومتابعتهم", { ecc: "4-1", sama: "3.4.1 3.4.2", iso: "5.19 5.20 5.21 5.22", nist: "GV.SC", pdpl: "8" }),
+  c("CLD-01", "Cloud security requirements and hosting location", "متطلبات أمن السحابة وموقع الاستضافة", { ecc: "4-2", sama: "3.4.3", iso: "5.23", nist: "GV.SC" }),
+  c("PRV-01", "Privacy notice, consent and lawful purpose", "إشعار الخصوصية والموافقة والغرض النظامي", { iso: "5.34", pdpl: "5 6 10 11 12 13 25 26" }),
+  c("PRV-02", "Handling data subject requests and corrections", "معالجة طلبات أصحاب البيانات والتصحيحات", { iso: "5.34", pdpl: "4 14 17 21" }),
+  c("PRV-03", "Impact assessments, transfers and data protection officer", "تقييم الأثر والنقل ومسؤول حماية البيانات", { iso: "5.34", pdpl: "15 22 29 30" }),
+  c("PRV-04", "Rules for health, credit, research and ID data", "ضوابط البيانات الصحية والائتمانية والبحثية ووثائق الهوية", { iso: "5.34", pdpl: "23 24 27 28" }),
+];
