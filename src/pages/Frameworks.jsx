@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Printer } from "lucide-react";
 import { FRAMEWORKS } from "../data/frameworks.js";
 import { assess, reqKey, summarise } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, StackBar, Tag } from "../ui.jsx";
@@ -16,6 +17,7 @@ export default function Frameworks({ state, update, t, L, go }) {
   return (
     <>
       <PageHead title={t("Gap assessment", "تقييم الفجوات")} sub={t("Results come from the status of your controls. Set a control once and it counts in every framework.", "النتائج محسوبة من حالة ضوابطك. حدّد حالة الضابط مرة واحدة وتنعكس على كل الأطر.")} />
+      <div className="-mt-2 mb-5"><Btn icon={Printer} onClick={() => go("report")}>{t("Printable report", "تقرير للطباعة")}</Btn></div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {FRAMEWORKS.map((f) => {

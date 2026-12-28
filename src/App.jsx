@@ -9,6 +9,7 @@ import Risks from "./pages/Risks.jsx";
 import Evidence from "./pages/Evidence.jsx";
 import Findings from "./pages/Findings.jsx";
 import Overview from "./pages/Overview.jsx";
+import Report from "./pages/Report.jsx";
 
 const KEY = "grc-command-center";
 const LANG = "grc-command-center:lang";
@@ -72,11 +73,11 @@ export default function App() {
   // Risks, evidence and findings share one tab so the phone bar keeps five entries.
   const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")]];
   const inRegisters = REGISTERS.some(([k]) => k === page);
-  const navActive = (k) => page === k || (k === "risks" && inRegisters);
+  const navActive = (k) => page === k || (k === "risks" && inRegisters) || (k === "frameworks" && page === "report");
 
   return (
     <div className="min-h-screen pb-20 sm:pb-0">
-      <div className="border-b border-slate-800 bg-slate-900 sm:sticky sm:top-0 sm:z-20 sm:bg-slate-900/90 sm:backdrop-blur">
+      <div className="border-b border-slate-800 bg-slate-900 print:hidden sm:sticky sm:top-0 sm:z-20 sm:bg-slate-900/90 sm:backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3">
           <div className="flex items-center gap-2.5 font-semibold"><ShieldCheck size={22} className="text-indigo-400" aria-hidden />{t("GRC Command Center", "مركز قيادة GRC")}</div>
           <nav aria-label={t("Main", "الرئيسية")} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-800 bg-slate-900 pb-[env(safe-area-inset-bottom)] sm:static sm:gap-1 sm:border-0 sm:pb-0">
@@ -93,7 +94,7 @@ export default function App() {
       </div>
 
       {problem && (
-        <p role="alert" className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-200">
+        <p role="alert" className="print:hidden border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-200">
           {problem === "unreadable"
             ? t("Your saved data could not be read, so changes are not being saved. Restore a backup or clear the data under My data.", "تعذّرت قراءة بياناتك المحفوظة، لذلك لا يتم حفظ التغييرات. استعد نسخة احتياطية أو امسح البيانات من صفحة بياناتي.")
             : t("This browser is not letting the app save. Download a backup before you close the page.", "المتصفح لا يسمح بالحفظ. نزّل نسخة احتياطية قبل إغلاق الصفحة.")}
@@ -112,6 +113,7 @@ export default function App() {
         {page === "frameworks" && <Frameworks {...props} />}
         {page === "controls" && <Controls key={focus} {...props} />}
         {page === "overview" && <Overview {...props} />}
+        {page === "report" && <Report {...props} />}
         {page === "risks" && <Risks key={focus} {...props} />}
         {page === "evidence" && <Evidence key={focus} {...props} />}
         {page === "findings" && <Findings key={focus} {...props} />}

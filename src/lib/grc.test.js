@@ -151,3 +151,20 @@ test("overview: lists what needs attention today", async () => {
   assert.equal(attention(emptyState(), "2027-01-01").total, 0);
   assert.equal(a.total, 6);
 });
+
+test("gap report: per framework, open requirements in catalogue order, exclusions with reasons", async () => {
+  const { gapReport } = await import("./grc.js");
+  const iso = FRAMEWORKS.find((f) => f.id === "iso");
+  const state = { ...emptyState(), exclusions: { "iso:8.4": "No in-house software" } };
+  const done = Object.fromEntries(CONTROLS.map((c) => [c.id, { status: "done", maturity: 5, owner: "", notes: "" }]));
+  const rep = gapReport(state, "2027-01-01");
+  assert.deepEqual(rep.map((r) => r.fw.id), FRAMEWORKS.map((f) => f.id));
+  const isoRep = rep.find((r) => r.fw.id === "iso");
+  assert.equal(isoRep.open.length, iso.reqs.length - 1); // everything but the excluded one is a gap
+  assert.deepEqual(isoRep.open.map((x) => x.ref), iso.reqs.map((r) => r.ref).filter((r) => r !== "8.4"));
+  assert.deepEqual(isoRep.excluded, [{ ref: "8.4", req: iso.reqs.find((r) => r.ref === "8.4"), reason: "No in-house software" }]);
+  assert.equal(isoRep.open[0].status, "gap");
+  assert.ok(isoRep.open[0].controls.length > 0);
+  // With every control done, nothing is open anywhere.
+  assert.ok(gapReport({ ...emptyState(), controls: done }, "2027-01-01").every((r) => r.open.length === 0));
+});

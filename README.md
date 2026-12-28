@@ -16,6 +16,7 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **Heat map and risk appetite**: inherent or residual 5x5 heat map; tap a cell to list its risks. Risks whose residual score is above the appetite you set are flagged.
 - **Evidence register**: evidence linked to controls, with collection and expiry dates. When all evidence for an implemented control has expired, that control counts as in progress in every framework score until it is renewed.
 - **Overview** (the start page): framework scores at a glance, and four lists of what needs attention today: risks above appetite, accepted risks to review, overdue findings and expired evidence. Each item opens its record.
+- **Printable gap report** (Frameworks → Printable report): a summary table per framework, every requirement not yet met with the controls behind it, and the exclusions with their reasons. Print it, or choose Save as PDF in the print window. Arabic or English, following the app language.
 - **Findings and remediation**: severity, owner, fix due date, affected controls. A finding can only be closed once evidence of the fix that has not expired is linked; overdue open findings are flagged. Risks, evidence and findings sit together under **Registers**.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
@@ -23,6 +24,8 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 There is no server, account or API key. Data stays in your browser, for one user on one device.
 
 ![Overview](docs/overview-en.png)
+
+![Printed gap report in Arabic](docs/report-print-ar.png)
 
 ![Risk register](docs/risk-register-en.png)
 

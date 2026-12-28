@@ -8,7 +8,7 @@ One finished, tested piece per day.
 - [x] 4. Evidence register: linked to controls, collected and expiry dates; expired evidence lowers the control score
 - [x] 5. Findings and remediation: severity, owner, due date; cannot close without current evidence
 - [x] 6. Overview page: what needs attention now
-- [ ] 7. Printable gap report in Arabic and English
+- [x] 7. Printable gap report in Arabic and English
 - [ ] 8. ISO Statement of Applicability and CSV export
 - [ ] 9. Fictional sample company to explore the app
 - [ ] 10. Vendor register with third-party risk questionnaire

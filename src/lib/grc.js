@@ -172,3 +172,13 @@ export function attention(state, today) {
   return { expiredEvidence, overdueFindings, risksAboveAppetite, acceptanceDue,
     total: expiredEvidence.length + overdueFindings.length + risksAboveAppetite.length + acceptanceDue.length };
 }
+
+// Data for the printable report: each framework's score, the requirements not yet met, and the exclusions.
+export const gapReport = (state, today) => FRAMEWORKS.map((fw) => {
+  const rows = fw.reqs.map((req) => ({ ref: req.ref, req, ...assess(state, fw, req.ref, today) }));
+  return {
+    fw, summary: summarise(state, fw, today),
+    open: rows.filter((r) => r.status === "gap" || r.status === "partial"),
+    excluded: rows.filter((r) => r.status === "na").map(({ ref, req, reason }) => ({ ref, req, reason })),
+  };
+});
