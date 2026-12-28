@@ -10,7 +10,7 @@ One finished, tested piece per day.
 - [x] 6. Overview page: what needs attention now
 - [x] 7. Printable gap report in Arabic and English
 - [x] 8. ISO Statement of Applicability and CSV export
-- [ ] 9. Fictional sample company to explore the app
+- [x] 9. Fictional sample company to explore the app
 - [ ] 10. Vendor register with third-party risk questionnaire
 - [ ] 11. Policy register with review dates
 - [ ] 12. Change history inside the app

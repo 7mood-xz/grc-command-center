@@ -13,7 +13,7 @@ export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
 export const controlState = (state, id) => ({ ...BLANK, ...state.controls[id] });
 export const localToday = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD in the user's own time zone
-const addDays = (day, n) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const addDays = (day, n) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // Evidence with no expiry date never expires. ISO dates compare correctly as strings.
 export function evidenceStatus(e, today) {
@@ -217,3 +217,6 @@ export const exportTables = (state, today) => ({
       return [r.id, r.title, v.inherent, v.residual, v.level, r.treatment, r.owner, r.acceptedUntil, v.aboveAppetite ? "yes" : "no", r.controls.join(" ")];
     })],
 });
+
+// True when anything has been entered, so loading the sample must ask before replacing it.
+export const hasData = (s) => Object.keys(s.controls).length + Object.keys(s.exclusions).length + s.risks.length + s.evidence.length + s.findings.length > 0;

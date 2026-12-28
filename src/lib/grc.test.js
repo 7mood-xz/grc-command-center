@@ -200,3 +200,20 @@ test("csv export: requirements, controls and risks tables", async () => {
   assert.deepEqual(t.risks[0].slice(0, 4), ["id", "title", "inherent", "residual"]);
   assert.deepEqual(t.risks[1].slice(0, 4), ["RSK-001", "Ransomware", 20, 10]);
 });
+
+test("sample company: valid like a backup, fictional, and gives the overview something to show", async () => {
+  const { sampleState } = await import("../data/sample.js");
+  const { hasData, attention } = await import("./grc.js");
+  const today = "2027-03-15";
+  const s = sampleState(today);
+  assert.deepEqual(parseBackup(JSON.stringify(s)), s, "passes the same checks as a backup file, unchanged");
+  assert.ok([...s.risks, ...s.evidence, ...s.findings].every((x) => /fictional/i.test(x.notes)), "every record says it is fictional");
+  const a = attention(s, today);
+  for (const k of ["expiredEvidence", "overdueFindings", "risksAboveAppetite", "acceptanceDue"]) assert.ok(a[k].length > 0, k);
+  const sa = sampleState(today, "ar");
+  assert.deepEqual(parseBackup(JSON.stringify(sa)), sa, "the Arabic sample is valid too");
+  assert.equal(sa.risks[0].title, "برنامج فدية يشفّر خوادم الملفات");
+  assert.equal(hasData(emptyState()), false);
+  assert.equal(hasData(s), true);
+  assert.equal(hasData({ ...emptyState(), exclusions: { "iso:8.4": "x" } }), true);
+});

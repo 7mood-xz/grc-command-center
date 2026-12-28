@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Download, FileSpreadsheet, Trash2, Upload } from "lucide-react";
-import { emptyState, exportTables, localToday, parseBackup, toCsv } from "../lib/grc.js";
+import { Building2, Download, FileSpreadsheet, Trash2, Upload } from "lucide-react";
+import { sampleState } from "../data/sample.js";
+import { emptyState, exportTables, hasData, localToday, parseBackup, toCsv } from "../lib/grc.js";
 import { Btn, Card, PageHead } from "../ui.jsx";
 
 export default function Data({ state, update, t }) {
@@ -28,6 +29,11 @@ export default function Data({ state, update, t }) {
       setMsg(t("This file is not a backup from this app. Nothing was changed.", "هذا الملف ليس نسخة احتياطية من هذا التطبيق. لم يتغير شيء."));
     }
   };
+  const loadSample = () => {
+    if (hasData(state) && !confirm(t("Load the sample company? It replaces everything saved in this browser. Download a backup first if you may need it.", "تحميل الشركة التجريبية؟ ستستبدل كل ما هو محفوظ في هذا المتصفح. نزّل نسخة احتياطية أولًا إن كنت قد تحتاجها."))) return;
+    update(() => sampleState(localToday(), t("en", "ar")), { force: true });
+    setMsg(t("Sample company loaded. Everything in it is made up. Open Overview to see it, and delete it here when you are done.", "تم تحميل الشركة التجريبية. كل ما فيها وهمي. افتح «نظرة عامة» لتراها، واحذفها من هنا عند الانتهاء."));
+  };
   const clear = () => {
     if (!confirm(t("Delete everything saved in this browser? Download a backup first if you may need it.", "حذف كل ما هو محفوظ في هذا المتصفح؟ نزّل نسخة احتياطية أولًا إن كنت قد تحتاجها."))) return;
     update(emptyState, { force: true });
@@ -44,6 +50,11 @@ export default function Data({ state, update, t }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
       </Card>
       <p role="status" className="mt-3 text-sm text-slate-300">{msg}</p>
+      <Card className="mt-6 p-5">
+        <h2 className="font-semibold">{t("Try it with a sample company", "جرّب بشركة تجريبية")}</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-400">{t("A made-up company with controls, risks, evidence and findings already filled in, so you can see how every page works. Nothing in it is real.", "شركة وهمية فيها ضوابط ومخاطر وأدلة وملاحظات جاهزة، لتشوف كيف تعمل كل صفحة. لا شيء فيها حقيقي.")}</p>
+        <Btn icon={Building2} onClick={loadSample}>{t("Load sample company", "تحميل الشركة التجريبية")}</Btn>
+      </Card>
       <Card className="mt-6 p-5">
         <h2 className="font-semibold">{t("Export to a spreadsheet (CSV)", "تصدير إلى جدول بيانات (CSV)")}</h2>
         <p className="mt-1 mb-4 text-sm text-slate-400">{t("Opens in Excel, Google Sheets or Numbers. Use it to share results or keep your own records; it cannot be restored here, so keep the backup too.", "يفتح في Excel أو Google Sheets أو Numbers. استخدمه لمشاركة النتائج أو لسجلاتك. لا يمكن استعادته هنا، لذلك احتفظ بالنسخة الاحتياطية أيضًا.")}</p>
