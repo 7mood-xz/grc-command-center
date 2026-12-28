@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { Download, Trash2, Upload } from "lucide-react";
-import { emptyState, parseBackup } from "../lib/grc.js";
+import { Download, FileSpreadsheet, Trash2, Upload } from "lucide-react";
+import { emptyState, exportTables, localToday, parseBackup, toCsv } from "../lib/grc.js";
 import { Btn, Card, PageHead } from "../ui.jsx";
 
 export default function Data({ state, update, t }) {
@@ -8,12 +8,13 @@ export default function Data({ state, update, t }) {
   const [msg, setMsg] = useState("");
   const replaceWarning = t("This replaces everything saved in this browser. Continue?", "سيتم استبدال كل ما هو محفوظ في هذا المتصفح. هل تريد المتابعة؟");
 
-  const save = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `grc-backup-${new Date().toISOString().slice(0, 10)}.json` });
-    a.click();
+  const download = (name, text, type) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    Object.assign(document.createElement("a"), { href: url, download: `${name}-${localToday()}.${type.includes("csv") ? "csv" : "json"}` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  const save = () => download("grc-backup", JSON.stringify(state, null, 2), "application/json");
+  const csv = (key) => download(`grc-${key}`, toCsv(exportTables(state, localToday())[key]), "text/csv;charset=utf-8");
   const restore = async (e) => {
     const f = e.target.files[0];
     e.target.value = "";
@@ -43,6 +44,16 @@ export default function Data({ state, update, t }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={restore} />
       </Card>
       <p role="status" className="mt-3 text-sm text-slate-300">{msg}</p>
+      <Card className="mt-6 p-5">
+        <h2 className="font-semibold">{t("Export to a spreadsheet (CSV)", "تصدير إلى جدول بيانات (CSV)")}</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-400">{t("Opens in Excel, Google Sheets or Numbers. Use it to share results or keep your own records; it cannot be restored here, so keep the backup too.", "يفتح في Excel أو Google Sheets أو Numbers. استخدمه لمشاركة النتائج أو لسجلاتك. لا يمكن استعادته هنا، لذلك احتفظ بالنسخة الاحتياطية أيضًا.")}</p>
+        <div className="flex flex-wrap gap-3">
+          <Btn icon={FileSpreadsheet} onClick={() => csv("requirements")}>{t("Requirements (CSV)", "المتطلبات (CSV)")}</Btn>
+          <Btn icon={FileSpreadsheet} onClick={() => csv("controls")}>{t("Controls (CSV)", "الضوابط (CSV)")}</Btn>
+          <Btn icon={FileSpreadsheet} disabled={!state.risks.length} onClick={() => csv("risks")}>{t("Risks (CSV)", "المخاطر (CSV)")}</Btn>
+        </div>
+        {!state.risks.length && <p className="mt-2 text-xs text-slate-400">{t("Add a risk in Registers to export risks.", "أضف خطرًا من السجلات لتصدير المخاطر.")}</p>}
+      </Card>
     </>
   );
 }

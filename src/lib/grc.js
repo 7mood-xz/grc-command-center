@@ -182,3 +182,38 @@ export const gapReport = (state, today) => FRAMEWORKS.map((fw) => {
     excluded: rows.filter((r) => r.status === "na").map(({ ref, req, reason }) => ({ ref, req, reason })),
   };
 });
+
+// CSV for spreadsheets: BOM so Excel reads Arabic; cells starting with = + - @ get a ' so they are never run as formulas.
+export const toCsv = (rows) => "\uFEFF" + rows.map((row) => row.map((v) => {
+  let s = v == null ? "" : String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}).join(",")).join("\r\n") + "\r\n";
+
+// ISO 27001 Statement of Applicability: every Annex A control, whether it applies and why.
+export const soaRows = (state, today) => {
+  const iso = FRAMEWORKS.find((f) => f.id === "iso");
+  return iso.reqs.map((req) => {
+    const a = assess(state, iso, req.ref, today);
+    return { ref: req.ref, req, applicable: a.status !== "na", justification: a.reason || "", status: a.status, controls: a.controls.map((c) => c.id) };
+  });
+};
+
+// Rows (header first) for the three CSV downloads.
+export const exportTables = (state, today) => ({
+  requirements: [["framework", "ref", "label_en", "label_ar", "status", "excluded_reason", "controls"],
+    ...FRAMEWORKS.flatMap((fw) => fw.reqs.map((req) => {
+      const a = assess(state, fw, req.ref, today);
+      return [fw.name, req.ref, req.en, req.ar, a.status, a.reason || "", a.controls.map((c) => c.id).join(" ")];
+    }))],
+  controls: [["id", "label_en", "label_ar", "status", "evidence_expired", "maturity", "owner", "evidence_items"],
+    ...CONTROLS.map((c) => {
+      const s = effectiveStatus(state, c.id, today);
+      return [c.id, c.en, c.ar, s.status, s.stale ? "yes" : "no", s.maturity, s.owner, s.evidence];
+    })],
+  risks: [["id", "title", "inherent", "residual", "level", "treatment", "owner", "accepted_until", "above_appetite", "controls"],
+    ...state.risks.map((r) => {
+      const v = riskView(r, today, state.appetite);
+      return [r.id, r.title, v.inherent, v.residual, v.level, r.treatment, r.owner, r.acceptedUntil, v.aboveAppetite ? "yes" : "no", r.controls.join(" ")];
+    })],
+});

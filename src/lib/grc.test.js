@@ -168,3 +168,35 @@ test("gap report: per framework, open requirements in catalogue order, exclusion
   // With every control done, nothing is open anywhere.
   assert.ok(gapReport({ ...emptyState(), controls: done }, "2027-01-01").every((r) => r.open.length === 0));
 });
+
+test("csv: quotes, commas, new lines, and no spreadsheet formulas", async () => {
+  const { toCsv } = await import("./grc.js");
+  const out = toCsv([["id", "note"], ["A", 'He said "hi", then left\nsoon'], ["B", "=HYPERLINK(\"x\")"], ["C", "-1+2"], ["D", 7], ["E", null]]);
+  assert.ok(out.startsWith("\uFEFF"), "BOM so Excel reads Arabic");
+  assert.equal(out.slice(1), 'id,note\r\nA,"He said ""hi"", then left\nsoon"\r\nB,"\'=HYPERLINK(""x"")"\r\nC,\'-1+2\r\nD,7\r\nE,\r\n');
+});
+
+test("statement of applicability: every ISO Annex A control, applicable or excluded with reason", async () => {
+  const { soaRows } = await import("./grc.js");
+  const iso = FRAMEWORKS.find((f) => f.id === "iso");
+  const done = Object.fromEntries(CONTROLS.map((c) => [c.id, { status: "done", maturity: 3, owner: "", notes: "" }]));
+  const rows = soaRows({ ...emptyState(), controls: done, exclusions: { "iso:8.4": "No in-house software" } }, "2027-01-01");
+  assert.equal(rows.length, iso.reqs.length);
+  const ex = rows.find((r) => r.ref === "8.4");
+  assert.deepEqual([ex.applicable, ex.justification, ex.status], [false, "No in-house software", "na"]);
+  const inc = rows.find((r) => r.ref === "5.1");
+  assert.equal(inc.applicable, true);
+  assert.equal(inc.status, "met");
+  assert.ok(inc.controls.includes("GOV-02"));
+});
+
+test("csv export: requirements, controls and risks tables", async () => {
+  const { exportTables } = await import("./grc.js");
+  const state = { ...emptyState(), risks: [{ id: "RSK-001", title: "Ransomware", likelihood: 4, impact: 5, resLikelihood: 2, resImpact: 5, treatment: "mitigate", owner: "IT", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] };
+  const t = exportTables(state, "2027-01-01");
+  const total = FRAMEWORKS.reduce((n, f) => n + f.reqs.length, 0);
+  assert.equal(t.requirements.length, total + 1); // + header row
+  assert.equal(t.controls.length, CONTROLS.length + 1);
+  assert.deepEqual(t.risks[0].slice(0, 4), ["id", "title", "inherent", "residual"]);
+  assert.deepEqual(t.risks[1].slice(0, 4), ["RSK-001", "Ransomware", 20, 10]);
+});
