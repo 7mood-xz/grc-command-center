@@ -12,7 +12,7 @@ One finished, tested piece per day.
 - [x] 8. ISO Statement of Applicability and CSV export
 - [x] 9. Fictional sample company to explore the app
 - [x] 10. Vendor register with third-party risk questionnaire
-- [ ] 10b. Quick fix suggestions under each risk and finding, and a searchable control picker
+- [x] 10b. Quick fix suggestions under each risk and finding, and a searchable control picker
 - [ ] 11. Policy register with review dates
 - [ ] 12. Change history inside the app
 - [ ] 13. ECC at individual control level (needs the official ECC document)

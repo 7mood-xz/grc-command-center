@@ -246,3 +246,16 @@ export function vendorView(v) {
   const level = ["low", "medium", "high", "critical"][steps.filter((n) => missing >= n).length];
   return { score: Math.round(((VENDOR_QUESTIONS.length - missing) / VENDOR_QUESTIONS.length) * 100), missing, unanswered, level };
 }
+
+// Quick fix list for one risk or finding: linked controls not yet in place, not started first,
+// then in progress; ties go to the control behind the highest-scoring risk, then by id.
+export function quickFixes(state, ids, today) {
+  const known = new Set(CONTROLS.map((c) => c.id));
+  const top = (id) => Math.max(0, ...state.risks.filter((r) => r.controls.includes(id)).map((r) => riskView(r, today, state.appetite).residual));
+  const rank = { none: 0, partial: 1 };
+  return [...new Set(ids)].filter((id) => known.has(id))
+    .map((id) => ({ id, status: effectiveStatus(state, id, today).status, top: top(id) }))
+    .filter((x) => x.status !== "done")
+    .sort((a, b) => rank[a.status] - rank[b.status] || b.top - a.top || a.id.localeCompare(b.id))
+    .map(({ id, status }) => ({ id, status }));
+}

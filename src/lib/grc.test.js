@@ -250,3 +250,28 @@ test("vendors in backups: validated, and version 5 backups load with an empty ve
   assert.deepEqual(out[0].answers, Object.fromEntries(VENDOR_QUESTIONS.map((k, i) => [k, i === 0 ? "yes" : ""])));
   assert.deepEqual([out[1].name, out[1].access], ["VND-002", "internal"]);
 });
+
+test("quick fix: every control has 2-3 steps in both languages", async () => {
+  const { QUICK_FIX } = await import("../data/quickfix.js");
+  assert.deepEqual(Object.keys(QUICK_FIX).sort(), CONTROLS.map((c) => c.id).sort());
+  for (const [id, q] of Object.entries(QUICK_FIX)) {
+    assert.ok(q.en.length >= 2 && q.en.length <= 3 && q.en.length === q.ar.length, id);
+    assert.ok([...q.en, ...q.ar].every((s) => typeof s === "string" && s.trim().length > 5), id);
+    assert.ok(q.ar.every((s) => /[\u0600-\u06FF]/.test(s)), id);
+  }
+});
+
+test("quick fix order: not started first, then in progress; done is left out; ties go to the control behind the highest risk", async () => {
+  const { quickFixes } = await import("./grc.js");
+  const today = "2026-06-01";
+  const s = { ...emptyState(),
+    controls: { "OPS-01": { status: "done", maturity: 3, owner: "", notes: "" }, "IAM-02": { status: "partial", maturity: 1, owner: "", notes: "" } },
+    risks: [
+      { id: "RSK-001", title: "a", likelihood: 2, impact: 2, resLikelihood: 2, resImpact: 2, treatment: "mitigate", owner: "", controls: ["GOV-01"], acceptedUntil: "", notes: "" },
+      { id: "RSK-002", title: "b", likelihood: 5, impact: 5, resLikelihood: 4, resImpact: 5, treatment: "mitigate", owner: "", controls: ["NET-01"], acceptedUntil: "", notes: "" },
+    ] };
+  const ids = quickFixes(s, ["IAM-02", "OPS-01", "GOV-01", "NET-01", "NOPE"], today).map((x) => x.id);
+  assert.deepEqual(ids, ["NET-01", "GOV-01", "IAM-02"]);
+  assert.equal(quickFixes(s, ["IAM-02"], today)[0].status, "partial");
+  assert.deepEqual(quickFixes(s, ["OPS-01"], today), []);
+});

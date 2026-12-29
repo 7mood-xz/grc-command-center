@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { CONTROLS } from "../data/controls.js";
+import { ControlPicker, QuickFix } from "../controlsUi.jsx";
 import { canCloseFinding, evidenceStatus, findingView, localToday, nextFindingId, SEVERITIES } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 
@@ -132,23 +132,9 @@ export default function Findings({ state, update, t, L, go, focus }) {
                     )}
                   </div>
 
-                  <fieldset className="sm:col-span-2">
-                    <legend className="mb-1">{t(`Controls affected (${f.controls.length})`, `الضوابط المتأثرة (${f.controls.length})`)}</legend>
-                    <div className="max-h-56 divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800">
-                      {CONTROLS.map((c) => (
-                        <label key={c.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-sm text-slate-200">
-                          <input type="checkbox" checked={f.controls.includes(c.id)} className="h-4 w-4 accent-indigo-500"
-                            onChange={() => set(f.id, { controls: f.controls.includes(c.id) ? f.controls.filter((x) => x !== c.id) : [...f.controls, c.id] })} />
-                          <Ref>{c.id}</Ref><span className="flex-1">{L(c)}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  {f.controls.length > 0 && (
-                    <ul className="flex flex-wrap gap-2 sm:col-span-2">
-                      {f.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
-                    </ul>
-                  )}
+                  <QuickFix state={state} ids={f.controls} today={today} t={t} L={L} go={go} />
+                  <ControlPicker legend={t(`Controls affected (${f.controls.length})`, `الضوابط المتأثرة (${f.controls.length})`)} selected={f.controls} t={t} L={L}
+                    onToggle={(id) => set(f.id, { controls: f.controls.includes(id) ? f.controls.filter((x) => x !== id) : [...f.controls, id] })} />
                   <label className="sm:col-span-2">{t("Notes and fix plan", "ملاحظات وخطة الإصلاح")}
                     <textarea rows={3} className={cx(field, "mt-1")} maxLength={2000} value={f.notes} onChange={(x) => set(f.id, { notes: x.target.value })} />
                   </label>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { CONTROLS } from "../data/controls.js";
+import { ControlPicker, QuickFix } from "../controlsUi.jsx";
 import { controlState, localToday, nextRiskId, riskLevel, riskView, TREATMENTS } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 
@@ -184,26 +184,10 @@ function Editor({ state, r, v, set, remove, t, L, go, levelName }) {
           {v.acceptance === "missing" && <span className="mt-1 block text-amber-300">{t("An accepted risk needs an end date for review.", "الخطر المقبول يحتاج تاريخ انتهاء للمراجعة.")}</span>}
         </label>
       )}
-      <fieldset className="sm:col-span-2">
-        <legend className="mb-1">{t(`Controls that reduce this risk (${r.controls.length})`, `الضوابط التي تخفّض هذا الخطر (${r.controls.length})`)}</legend>
-        <div className="max-h-64 divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800">
-          {CONTROLS.map((c) => {
-            const on = r.controls.includes(c.id);
-            return (
-              <label key={c.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-sm text-slate-200">
-                <input type="checkbox" checked={on} onChange={() => toggle(c.id)} className="h-4 w-4 accent-indigo-500" />
-                <Ref>{c.id}</Ref><span className="flex-1">{L(c)}</span>
-                {on && <span className="text-xs text-slate-400">{statusName[controlState(state, c.id).status]}</span>}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      {r.controls.length > 0 && (
-        <ul className="flex flex-wrap gap-2 sm:col-span-2">
-          {r.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
-        </ul>
-      )}
+      <QuickFix state={state} ids={r.controls} today={localToday()} t={t} L={L} go={go} />
+      <ControlPicker legend={t(`Controls that reduce this risk (${r.controls.length})`, `الضوابط التي تخفّض هذا الخطر (${r.controls.length})`)}
+        selected={r.controls} onToggle={toggle} t={t} L={L}
+        note={(id) => <span className="text-xs text-slate-400">{statusName[controlState(state, id).status]}</span>} />
       <label className="sm:col-span-2">{t("Notes", "ملاحظات")}
         <textarea rows={3} className={cx(field, "mt-1")} maxLength={2000} value={r.notes} onChange={(e) => set(r.id, { notes: e.target.value })} />
       </label>

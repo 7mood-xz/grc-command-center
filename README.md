@@ -24,6 +24,8 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **Vendors (third-party risk)**: for each supplier, what it can reach (nothing, internal systems, or personal data) and six yes/no safeguards (certificate, contract clauses, multi-factor login, encryption, 72-hour breach notice, tested continuity). The score is the share in place; an unanswered question counts as missing, and the more a vendor can reach, the fewer gaps it takes to reach high or critical. Riskiest vendors are listed first.
 
   ![Vendor register](docs/vendors-en.png)
+- **Quick fix (الحل السريع)**: under each risk and finding, the first two or three plain steps for every linked control that is not in place yet, not started first, then in progress, and ties go to the control behind the highest-scoring risk. The steps are fixed text written for this app (every control has them in Arabic and English), so they work offline and never change by themselves.
+- **Control picker**: on risks, findings and evidence, chosen controls sit at the top and a search box filters by ID or name in either language.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
 

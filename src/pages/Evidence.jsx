@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { CONTROLS } from "../data/controls.js";
+import { ControlPicker } from "../controlsUi.jsx";
 import { evidenceStatus, localToday, nextEvidenceId } from "../lib/grc.js";
 import { Btn, Card, cx, field, PageHead, Ref, Tag } from "../ui.jsx";
 
 const TONE = { current: "met", expiring: "partial", expired: "gap" };
 
-export default function Evidence({ state, update, t, L, go, focus }) {
+export default function Evidence({ state, update, t, L, focus }) {
   const [title, setTitle] = useState("");
   const [open, setOpen] = useState(focus);
   const [filter, setFilter] = useState("all");
@@ -94,23 +94,8 @@ export default function Evidence({ state, update, t, L, go, focus }) {
                 <label>{t("Where it is kept (link or file path)", "مكان حفظه (رابط أو مسار ملف)")}
                   <input className={cx(field, "mt-1")} maxLength={500} dir="auto" value={e.location} onChange={(x) => set(e.id, { location: x.target.value })} />
                 </label>
-                <fieldset className="sm:col-span-2">
-                  <legend className="mb-1">{t(`Controls this proves (${e.controls.length})`, `الضوابط التي يثبتها (${e.controls.length})`)}</legend>
-                  <div className="max-h-64 divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800">
-                    {CONTROLS.map((c) => (
-                      <label key={c.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-sm text-slate-200">
-                        <input type="checkbox" checked={e.controls.includes(c.id)} className="h-4 w-4 accent-indigo-500"
-                          onChange={() => set(e.id, { controls: e.controls.includes(c.id) ? e.controls.filter((x) => x !== c.id) : [...e.controls, c.id] })} />
-                        <Ref>{c.id}</Ref><span className="flex-1">{L(c)}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                {e.controls.length > 0 && (
-                  <ul className="flex flex-wrap gap-2 sm:col-span-2">
-                    {e.controls.map((id) => <li key={id}><button onClick={() => go("controls", id)} className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"><Ref>{id}</Ref></button></li>)}
-                  </ul>
-                )}
+                <ControlPicker legend={t(`Controls this proves (${e.controls.length})`, `الضوابط التي يثبتها (${e.controls.length})`)} selected={e.controls} t={t} L={L}
+                  onToggle={(id) => set(e.id, { controls: e.controls.includes(id) ? e.controls.filter((x) => x !== id) : [...e.controls, id] })} />
                 <label className="sm:col-span-2">{t("Notes", "ملاحظات")}
                   <textarea rows={3} className={cx(field, "mt-1")} maxLength={2000} value={e.notes} onChange={(x) => set(e.id, { notes: x.target.value })} />
                 </label>
