@@ -2,12 +2,12 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 6;
+export const VERSION = 7;
 export const SEVERITIES = ["low", "medium", "high", "critical"];
 // Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
 export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [], vendors: [] });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [], vendors: [], policies: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -71,6 +71,7 @@ export const nextRiskId = nextId("RSK");
 export const nextEvidenceId = nextId("EVD");
 export const nextFindingId = nextId("FND");
 export const nextVendorId = nextId("VND");
+export const nextPolicyId = nextId("POL");
 
 // A finding is fixed only when proof of the fix is on file and still valid.
 export const canCloseFinding = (f, state, today) =>
@@ -91,8 +92,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Older versions lack risks (v1), appetite (v2), evidence (v3), findings (v4) or vendors (v5); they load with the defaults.
-  if (!isObj(raw) || ![1, 2, 3, 4, 5, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Older versions lack risks (v1), appetite (v2), evidence (v3), findings (v4), vendors (v5) or policies (v6); they load with the defaults.
+  if (!isObj(raw) || ![1, 2, 3, 4, 5, 6, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -169,6 +170,13 @@ export function parseBackup(json) {
       notes: text(v.notes, 2000),
     }];
   });
+  const seenP = new Set();
+  out.policies = (Array.isArray(raw.policies) ? raw.policies : []).slice(0, 1000).flatMap((p) => {
+    if (!isObj(p) || typeof p.id !== "string" || !/^POL-\d{3,6}$/.test(p.id) || seenP.has(p.id)) return [];
+    seenP.add(p.id);
+    return [{ id: p.id, title: text(p.title, 200).trim() || p.id, owner: text(p.owner, 120), status: p.status === "approved" ? "approved" : "draft",
+      approved: date(p.approved), nextReview: date(p.nextReview), notes: text(p.notes, 2000) }];
+  });
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
   return out;
 }
@@ -182,8 +190,9 @@ export function attention(state, today) {
   const risksAboveAppetite = state.risks.filter((r) => riskView(r, today, state.appetite).aboveAppetite)
     .sort((a, b) => b.resLikelihood * b.resImpact - a.resLikelihood * a.resImpact || a.id.localeCompare(b.id));
   const acceptanceDue = state.risks.filter((r) => r.treatment === "accept" && (!r.acceptedUntil || r.acceptedUntil <= soon)).sort(byDate("acceptedUntil"));
-  return { expiredEvidence, overdueFindings, risksAboveAppetite, acceptanceDue,
-    total: expiredEvidence.length + overdueFindings.length + risksAboveAppetite.length + acceptanceDue.length };
+  const policiesDue = state.policies.filter((p) => ["overdue", "missing"].includes(policyView(p, today).review)).sort(byDate("nextReview"));
+  return { expiredEvidence, overdueFindings, risksAboveAppetite, acceptanceDue, policiesDue,
+    total: expiredEvidence.length + overdueFindings.length + risksAboveAppetite.length + acceptanceDue.length + policiesDue.length };
 }
 
 // Data for the printable report: each framework's score, the requirements not yet met, and the exclusions.
@@ -232,7 +241,7 @@ export const exportTables = (state, today) => ({
 });
 
 // True when anything has been entered, so loading the sample must ask before replacing it.
-export const hasData = (s) => Object.keys(s.controls).length + Object.keys(s.exclusions).length + s.risks.length + s.evidence.length + s.findings.length + s.vendors.length > 0;
+export const hasData = (s) => Object.keys(s.controls).length + Object.keys(s.exclusions).length + s.risks.length + s.evidence.length + s.findings.length + s.vendors.length + s.policies.length > 0;
 
 // Third-party risk: six safeguards a vendor should have. "Yes" means it is in place; no answer counts as missing.
 export const VENDOR_QUESTIONS = ["certified", "contract", "mfa", "encryption", "breachNotice", "continuity"];
@@ -258,4 +267,13 @@ export function quickFixes(state, ids, today) {
     .filter((x) => x.status !== "done")
     .sort((a, b) => rank[a.status] - rank[b.status] || b.top - a.top || a.id.localeCompare(b.id))
     .map(({ id, status }) => ({ id, status }));
+}
+
+// Policy review: draft (no cycle yet), missing (approved but no next review date), overdue, soon (within 30 days) or ok.
+export function policyView(p, today) {
+  const noApprovalDate = p.status === "approved" && !p.approved;
+  if (p.status !== "approved") return { review: "draft", noApprovalDate };
+  if (!p.nextReview) return { review: "missing", noApprovalDate };
+  const review = p.nextReview < today ? "overdue" : p.nextReview <= addDays(today, 30) ? "soon" : "ok";
+  return { review, noApprovalDate };
 }

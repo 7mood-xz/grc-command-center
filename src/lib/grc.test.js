@@ -51,14 +51,14 @@ test("backup: round trip, and bad input is dropped or refused", () => {
   assert.deepEqual(parseBackup(JSON.stringify(s)), s);
   const bad = parseBackup(JSON.stringify({ version: 5, appetite: 40, evidence: [{ id: "EVD-001", title: "", controls: ["NOPE", "GOV-01"], collected: "yesterday", expires: "2027-01-01", location: 7 }, { id: "bad" }], controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
     risks: [{ id: "RSK-001", title: "  ", likelihood: 3 }, { id: "x", title: "bad id" }, { id: "RSK-002", title: "Keep", likelihood: 9, impact: 2, treatment: "ignore", controls: ["OPS-01", "NOPE", "OPS-01"], acceptedUntil: "soon" }, { id: "RSK-002", title: "duplicate" }] }));
-  assert.deepEqual(bad, { version: 6, appetite: 9, findings: [], vendors: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
+  assert.deepEqual(bad, { version: 7, appetite: 9, findings: [], vendors: [], policies: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
     risks: [{ id: "RSK-001", title: "RSK-001", likelihood: 3, impact: 3, resLikelihood: 3, resImpact: 3, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "" }, { id: "RSK-002", title: "Keep", likelihood: 3, impact: 2, resLikelihood: 3, resImpact: 2, treatment: "mitigate", owner: "", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] });
-  for (const j of ["null", "[]", '{"version":7,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
+  for (const j of ["null", "[]", '{"version":8,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
 });
 
 test("version 1 data still loads, with an empty risk register", () => {
   const v1 = { version: 1, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: {} };
-  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 6, risks: [], appetite: 9, evidence: [], findings: [], vendors: [] });
+  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 7, risks: [], appetite: 9, evidence: [], findings: [], vendors: [], policies: [] });
   assert.equal(parseBackup(JSON.stringify({ ...v1, version: 2, risks: [] })).appetite, 9);
 });
 
@@ -128,7 +128,7 @@ test("findings in backups: validated, and a closed finding with no evidence reop
   ]);
   const v4 = { version: 4, controls: {}, exclusions: {}, risks: [], appetite: 9, evidence: [] };
   assert.deepEqual(parseBackup(JSON.stringify(v4)).findings, []);
-  assert.equal(parseBackup(JSON.stringify(v4)).version, 6);
+  assert.equal(parseBackup(JSON.stringify(v4)).version, 7);
 });
 
 test("overview: lists what needs attention today", async () => {
@@ -141,15 +141,19 @@ test("overview: lists what needs attention today", async () => {
       risk("RSK-003", { treatment: "accept", acceptedUntil: "2027-01-31" }), risk("RSK-004", { treatment: "accept", acceptedUntil: "2027-02-01" }),
       risk("RSK-005", { treatment: "accept", acceptedUntil: "2026-12-01" }), risk("RSK-006", { treatment: "accept", acceptedUntil: "" })],
     evidence: [ev("EVD-001", "2026-12-31"), ev("EVD-002", "2027-01-01"), ev("EVD-003", "")],
-    findings: [fnd("FND-001", "2026-12-31"), fnd("FND-002", "2027-01-01"), fnd("FND-003", "2026-01-01", "closed")] };
+    findings: [fnd("FND-001", "2026-12-31"), fnd("FND-002", "2027-01-01"), fnd("FND-003", "2026-01-01", "closed")],
+    policies: [["POL-001", "approved", "2026-12-31"], ["POL-002", "approved", "2027-01-01"], ["POL-003", "approved", ""], ["POL-004", "draft", "2020-01-01"]]
+      .map(([id, status, nextReview]) => ({ id, title: id, owner: "", status, approved: "2026-01-01", nextReview, notes: "" })) };
   const a = attention(state, "2027-01-01");
+  // Approved policies past their review date or with none set; drafts and policies due today are not flagged.
+  assert.deepEqual(a.policiesDue.map((x) => x.id), ["POL-003", "POL-001"]);
   assert.deepEqual(a.expiredEvidence.map((x) => x.id), ["EVD-001"]);
   assert.deepEqual(a.overdueFindings.map((x) => x.id), ["FND-001"]);
   assert.deepEqual(a.risksAboveAppetite.map((x) => x.id), ["RSK-001"]); // 10 > 9; 9 is within appetite
   // Accepted risks with no end date, an end date passed, or one within 30 days; missing dates first, then soonest.
   assert.deepEqual(a.acceptanceDue.map((x) => x.id), ["RSK-006", "RSK-005", "RSK-003"]);
   assert.equal(attention(emptyState(), "2027-01-01").total, 0);
-  assert.equal(a.total, 6);
+  assert.equal(a.total, 8);
 });
 
 test("gap report: per framework, open requirements in catalogue order, exclusions with reasons", async () => {
@@ -207,9 +211,9 @@ test("sample company: valid like a backup, fictional, and gives the overview som
   const today = "2027-03-15";
   const s = sampleState(today);
   assert.deepEqual(parseBackup(JSON.stringify(s)), s, "passes the same checks as a backup file, unchanged");
-  assert.ok([...s.risks, ...s.evidence, ...s.findings, ...s.vendors].every((x) => /fictional/i.test(x.notes)), "every record says it is fictional");
+  assert.ok([...s.risks, ...s.evidence, ...s.findings, ...s.vendors, ...s.policies].every((x) => /fictional/i.test(x.notes)), "every record says it is fictional");
   const a = attention(s, today);
-  for (const k of ["expiredEvidence", "overdueFindings", "risksAboveAppetite", "acceptanceDue"]) assert.ok(a[k].length > 0, k);
+  for (const k of ["expiredEvidence", "overdueFindings", "risksAboveAppetite", "acceptanceDue", "policiesDue"]) assert.ok(a[k].length > 0, k);
   const sa = sampleState(today, "ar");
   assert.deepEqual(parseBackup(JSON.stringify(sa)), sa, "the Arabic sample is valid too");
   assert.equal(sa.risks[0].title, "برنامج فدية يشفّر خوادم الملفات");
@@ -274,4 +278,32 @@ test("quick fix order: not started first, then in progress; done is left out; ti
   assert.deepEqual(ids, ["NET-01", "GOV-01", "IAM-02"]);
   assert.equal(quickFixes(s, ["IAM-02"], today)[0].status, "partial");
   assert.deepEqual(quickFixes(s, ["OPS-01"], today), []);
+});
+
+test("policies: review is overdue after the next review date, due soon within 30 days", async () => {
+  const { policyView, nextPolicyId } = await import("./grc.js");
+  const p = (status, approved, nextReview) => ({ id: "POL-001", title: "x", owner: "", status, approved, nextReview, notes: "" });
+  const today = "2026-06-15";
+  assert.equal(policyView(p("approved", "2025-06-01", "2026-06-14"), today).review, "overdue");
+  assert.equal(policyView(p("approved", "2025-06-01", "2026-06-15"), today).review, "soon");
+  assert.equal(policyView(p("approved", "2025-06-01", "2026-07-15"), today).review, "soon");
+  assert.equal(policyView(p("approved", "2025-06-01", "2026-07-16"), today).review, "ok");
+  assert.equal(policyView(p("approved", "2025-06-01", ""), today).review, "missing");
+  // A draft has no review cycle yet; an approved policy without an approval date is flagged.
+  assert.equal(policyView(p("draft", "", ""), today).review, "draft");
+  assert.equal(policyView(p("approved", "", "2027-01-01"), today).noApprovalDate, true);
+  assert.equal(nextPolicyId([{ id: "POL-009" }]), "POL-010");
+});
+
+test("policies in backups: validated, and version 6 backups load with no policies", async () => {
+  const v6 = JSON.stringify({ ...emptyState(), version: 6, policies: undefined });
+  assert.deepEqual(parseBackup(v6).policies, []);
+  const out = parseBackup(JSON.stringify({ ...emptyState(), policies: [
+    { id: "POL-001", title: " Access policy ", owner: "CISO", status: "approved", approved: "2026-01-10", nextReview: "2027-01-10", notes: "n" },
+    { id: "POL-001", title: "dup" }, { id: "nope" }, { id: "POL-002", title: "", status: "weird", approved: "soon", nextReview: 5 },
+  ] })).policies;
+  assert.deepEqual(out, [
+    { id: "POL-001", title: "Access policy", owner: "CISO", status: "approved", approved: "2026-01-10", nextReview: "2027-01-10", notes: "n" },
+    { id: "POL-002", title: "POL-002", owner: "", status: "draft", approved: "", nextReview: "", notes: "" },
+  ]);
 });

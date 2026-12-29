@@ -31,6 +31,11 @@ export function sampleState(today, lang = "en") {
       ev("EVD-002", w("Backup restore test", "اختبار استعادة النسخ الاحتياطي"), ["OPS-01"], d(-30), d(335), w("IT manager", "مدير تقنية المعلومات")),
       ev("EVD-003", w("Security policy approval minutes", "محضر اعتماد سياسة الأمن"), ["GOV-02"], d(-60), d(305), w("CISO", "مدير أمن المعلومات")),
     ],
+    policies: [
+      { id: "POL-001", title: w("Information security policy", "سياسة أمن المعلومات"), owner: w("CISO", "مدير أمن المعلومات"), status: "approved", approved: d(-400), nextReview: d(-35), notes: NOTE },
+      { id: "POL-002", title: w("Acceptable use policy", "سياسة الاستخدام المقبول"), owner: w("HR", "الموارد البشرية"), status: "approved", approved: d(-200), nextReview: d(165), notes: NOTE },
+      { id: "POL-003", title: w("Data retention policy", "سياسة الاحتفاظ بالبيانات"), owner: w("Legal", "الشؤون القانونية"), status: "draft", approved: "", nextReview: "", notes: NOTE },
+    ],
     vendors: [
       { id: "VND-001", name: w("Example Cloud Hosting (fictional)", "شركة استضافة سحابية مثال (وهمية)"), service: w("Hosts the customer portal", "تستضيف بوابة العملاء"), owner: w("CIO", "مدير تقنية المعلومات التنفيذي"), access: "personal",
         answers: { certified: "yes", contract: "yes", mfa: "yes", encryption: "yes", breachNotice: "no", continuity: "" }, notes: NOTE },

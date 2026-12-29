@@ -68,7 +68,7 @@ export default function Findings({ state, update, t, L, go, focus }) {
               <button aria-expanded={open === f.id} onClick={() => setOpen(open === f.id ? null : f.id)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-start hover:bg-slate-800/40">
                 <Ref>{f.id}</Ref>
                 <span className={cx("min-w-40 flex-1 text-sm", f.status === "closed" && "text-slate-400 line-through decoration-slate-600")}>{f.title.trim() || f.id}
-                  {(f.owner || f.due) && <span className="mt-0.5 block text-xs text-slate-400 no-underline">{[f.owner, f.due && t(`due ${f.due}`, `الاستحقاق ${f.due}`)].filter(Boolean).join(" · ")}</span>}
+                  {(f.owner || f.due) && <span className="mt-0.5 block text-xs text-slate-400 no-underline">{[f.owner, f.due && t(`due ${f.due}`, `الاستحقاق \u2066${f.due}\u2069`)].filter(Boolean).join(" · ")}</span>}
                 </span>
                 {v.overdue && <Tag tone="gap">{t("Overdue", "متأخرة")}</Tag>}
                 {f.status === "closed" ? <Tag tone="met">{t("Closed", "مقفولة")}</Tag> : <Tag tone={SEV_TONE[f.severity]}>{sevName[f.severity]}</Tag>}

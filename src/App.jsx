@@ -9,6 +9,7 @@ import Risks from "./pages/Risks.jsx";
 import Evidence from "./pages/Evidence.jsx";
 import Findings from "./pages/Findings.jsx";
 import Vendors from "./pages/Vendors.jsx";
+import Policies from "./pages/Policies.jsx";
 import Overview from "./pages/Overview.jsx";
 import Report from "./pages/Report.jsx";
 
@@ -72,7 +73,7 @@ export default function App() {
   ];
   const props = { state, update, t, L, go, focus };
   // Risks, evidence and findings share one tab so the phone bar keeps five entries.
-  const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")], ["vendors", t("Vendors", "الموردون")]];
+  const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")], ["vendors", t("Vendors", "الموردون")], ["policies", t("Policies", "السياسات")]];
   const inRegisters = REGISTERS.some(([k]) => k === page);
   const navActive = (k) => page === k || (k === "risks" && inRegisters) || (k === "frameworks" && page === "report");
 
@@ -107,7 +108,7 @@ export default function App() {
           <nav aria-label={t("Registers", "السجلات")} className="mb-5 flex rounded-xl border border-slate-800 bg-slate-900 p-1">
             {REGISTERS.map(([k, label]) => (
               <button key={k} onClick={() => go(k)} aria-current={page === k ? "page" : undefined}
-                className={cx("min-h-11 flex-1 rounded-lg px-3 text-sm font-medium", page === k ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200")}>{label}</button>
+                className={cx("min-h-11 flex-1 rounded-lg px-1 text-sm font-medium sm:px-3", page === k ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200")}>{label}</button>
             ))}
           </nav>
         )}
@@ -119,6 +120,7 @@ export default function App() {
         {page === "evidence" && <Evidence key={focus} {...props} />}
         {page === "findings" && <Findings key={focus} {...props} />}
         {page === "vendors" && <Vendors key={focus} {...props} />}
+        {page === "policies" && <Policies key={focus} {...props} />}
         {page === "data" && <Data {...props} />}
       </main>
     </div>
