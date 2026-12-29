@@ -45,7 +45,7 @@ There is no server, account or API key. Data stays in your browser, for one user
 
 ## Limits to know
 
-- ECC and SAMA are assessed by subdomain and NIST by category, not by each individual control.
+- ECC is assessed control by control (108 controls, numbered as in the NCA document, with our own short labels). SAMA is assessed by subdomain and NIST by category.
 - Requirement labels are short summaries written for this project. The official texts are not included, so check them before a formal submission.
 - The mappings between controls and frameworks are this project's own judgement, not an official crosswalk.
 

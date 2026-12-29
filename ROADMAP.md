@@ -15,6 +15,6 @@ One finished, tested piece per day.
 - [x] 10b. Quick fix suggestions under each risk and finding, and a searchable control picker
 - [x] 11. Policy register with review dates
 - [x] 12. Change history inside the app
-- [ ] 13. ECC at individual control level (needs the official ECC document)
+- [x] 13. ECC at individual control level
 - [ ] 14. Offline install (PWA) and performance pass
 - [ ] 15. Final review: accessibility, security, screenshots, v1.0.0

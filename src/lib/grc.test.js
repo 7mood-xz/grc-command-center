@@ -8,7 +8,7 @@ const fw = (id) => FRAMEWORKS.find((f) => f.id === id);
 const withControls = (o) => ({ ...emptyState(), controls: o });
 
 test("catalogue: expected sizes, unique refs, both languages", () => {
-  assert.deepEqual(FRAMEWORKS.map((f) => [f.id, f.reqs.length]), [["ecc", 28], ["sama", 32], ["iso", 93], ["nist", 22], ["pdpl", 25]]);
+  assert.deepEqual(FRAMEWORKS.map((f) => [f.id, f.reqs.length]), [["ecc", 108], ["sama", 32], ["iso", 93], ["nist", 22], ["pdpl", 25]]);
   for (const f of FRAMEWORKS) {
     assert.equal(new Set(f.reqs.map((r) => r.ref)).size, f.reqs.length, f.id);
     for (const r of f.reqs) assert.ok(r.en && r.ar && r.group?.en && r.group?.ar, `${f.id} ${r.ref}`);
@@ -18,16 +18,17 @@ test("catalogue: expected sizes, unique refs, both languages", () => {
 test("mappings point at real requirements and leave none uncovered", () => {
   assert.equal(new Set(CONTROLS.map((c) => c.id)).size, CONTROLS.length);
   for (const c of CONTROLS) for (const [id, refs] of Object.entries(c.maps))
-    for (const ref of refs) assert.ok(fw(id).reqs.some((r) => r.ref === ref), `${c.id} -> ${id} ${ref}`);
+    // ECC maps to a subdomain (e.g. 2-2), which covers every control inside it (2-2-1 ... 2-2-4).
+    for (const ref of refs) assert.ok(fw(id).reqs.some((r) => (id === "ecc" ? r.ref.startsWith(`${ref}-`) : r.ref === ref)), `${c.id} -> ${id} ${ref}`);
   for (const f of FRAMEWORKS) for (const r of f.reqs) assert.ok(mappedControls(f.id, r.ref).length, `unmapped ${f.id} ${r.ref}`);
 });
 
 test("requirement needs every mapped control", () => {
   const one = withControls({ "IAM-01": { status: "done", maturity: 3 } });
-  assert.equal(assess(emptyState(), fw("ecc"), "2-2").status, "gap");
-  assert.equal(assess(one, fw("ecc"), "2-2").status, "partial");
+  assert.equal(assess(emptyState(), fw("ecc"), "2-2-3").status, "gap");
+  assert.equal(assess(one, fw("ecc"), "2-2-3").status, "partial");
   const both = withControls({ ...one.controls, "IAM-02": { status: "done", maturity: 3 } });
-  assert.equal(assess(both, fw("ecc"), "2-2").status, "met");
+  assert.equal(assess(both, fw("ecc"), "2-2-3").status, "met");
 });
 
 test("SAMA: done below maturity 3 is only partial", () => {
@@ -337,4 +338,23 @@ test("history in backups: validated and capped; version 7 backups load with none
   const kept = parseBackup(JSON.stringify({ ...emptyState(), history: many })).history;
   assert.equal(kept.length, 5000);
   assert.equal(kept.at(-1).id, "RSK-5999", "the newest entries are kept");
+});
+
+test("ECC-2:2024 at control level: 108 controls in 28 subdomains, numbered as in the NCA document", () => {
+  const ecc = fw("ecc");
+  const subs = [...new Set(ecc.reqs.map((r) => r.ref.split("-").slice(0, 2).join("-")))];
+  assert.equal(subs.length, 28);
+  // Controls per subdomain, counted from the official ECC-2:2024 PDF.
+  const count = Object.fromEntries(subs.map((s) => [s, ecc.reqs.filter((r) => r.ref.startsWith(`${s}-`)).length]));
+  assert.deepEqual(count, { "1-1": 3, "1-2": 3, "1-3": 4, "1-4": 2, "1-5": 4, "1-6": 4, "1-7": 1, "1-8": 3, "1-9": 6, "1-10": 5,
+    "2-1": 6, "2-2": 4, "2-3": 4, "2-4": 4, "2-5": 4, "2-6": 4, "2-7": 3, "2-8": 4, "2-9": 4, "2-10": 4, "2-11": 4, "2-12": 4, "2-13": 4, "2-14": 4, "2-15": 4,
+    "3-1": 4, "4-1": 4, "4-2": 4 });
+  for (const r of ecc.reqs) assert.match(r.ref, /^[1-4]-\d+-\d+$/);
+  // Each control is covered by the internal controls mapped to its subdomain.
+  assert.deepEqual(mappedControls("ecc", "2-9-3").map((c) => c.id), mappedControls("ecc", "2-9-1").map((c) => c.id));
+});
+
+test("ECC exclusions saved on a subdomain (before control level) carry over to each of its controls", () => {
+  const out = parseBackup(JSON.stringify({ ...emptyState(), version: 8, exclusions: { "ecc:2-6": "No mobile devices", "ecc:2-6-2": "own reason", "ecc:9-9": "x" } }));
+  assert.deepEqual(out.exclusions, { "ecc:2-6-1": "No mobile devices", "ecc:2-6-2": "own reason", "ecc:2-6-3": "No mobile devices", "ecc:2-6-4": "No mobile devices" });
 });

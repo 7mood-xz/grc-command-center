@@ -30,7 +30,9 @@ export function effectiveStatus(state, id, today) {
   const stale = s.status === "done" && linked.length > 0 && linked.every((e) => evidenceStatus(e, today) === "expired");
   return { ...s, status: stale ? "partial" : s.status, stale, evidence: linked.length };
 }
-export const mappedControls = (fwId, ref) => CONTROLS.filter((c) => c.maps[fwId]?.includes(ref));
+// ECC is mapped by subdomain (e.g. 2-2): a library control mapped there covers every ECC control inside it (2-2-1 ... 2-2-4).
+const eccSub = (ref) => ref.split("-").slice(0, 2).join("-");
+export const mappedControls = (fwId, ref) => CONTROLS.filter((c) => c.maps[fwId]?.includes(fwId === "ecc" ? eccSub(ref) : ref));
 
 // A requirement is only as good as the controls behind it: met when every mapped
 // control is done, a gap when none has started, partial in between.
@@ -106,7 +108,9 @@ export function parseBackup(json) {
     };
   }
   for (const fw of FRAMEWORKS) for (const { ref } of fw.reqs) {
-    const reason = text(raw.exclusions[reqKey(fw.id, ref)], 500).trim();
+    // Before control level (v8 and older), ECC exclusions were saved per subdomain; they apply to each of its controls.
+    const own = text(raw.exclusions[reqKey(fw.id, ref)], 500).trim();
+    const reason = own || (fw.id === "ecc" ? text(raw.exclusions[reqKey("ecc", eccSub(ref))], 500).trim() : "");
     if (reason) out.exclusions[reqKey(fw.id, ref)] = reason;
   }
   const known = new Set(CONTROLS.map((c) => c.id));
