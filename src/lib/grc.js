@@ -2,12 +2,12 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 7;
+export const VERSION = 8;
 export const SEVERITIES = ["low", "medium", "high", "critical"];
 // Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
 export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [], vendors: [], policies: [] });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [], vendors: [], policies: [], history: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -92,8 +92,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Older versions lack risks (v1), appetite (v2), evidence (v3), findings (v4), vendors (v5) or policies (v6); they load with the defaults.
-  if (!isObj(raw) || ![1, 2, 3, 4, 5, 6, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Older versions lack risks (v1), appetite (v2), evidence (v3), findings (v4), vendors (v5), policies (v6) or history (v7); they load with the defaults.
+  if (!isObj(raw) || ![1, 2, 3, 4, 5, 6, 7, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -176,6 +176,12 @@ export function parseBackup(json) {
     seenP.add(p.id);
     return [{ id: p.id, title: text(p.title, 200).trim() || p.id, owner: text(p.owner, 120), status: p.status === "approved" ? "approved" : "draft",
       approved: date(p.approved), nextReview: date(p.nextReview), notes: text(p.notes, 2000) }];
+  });
+  out.history = (Array.isArray(raw.history) ? raw.history : []).slice(-HISTORY_MAX).flatMap((h) => {
+    if (!isObj(h) || typeof h.at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(h.at)
+      || !HISTORY_KINDS.includes(h.kind) || !["created", "changed", "deleted"].includes(h.action) || !text(h.id, 40)) return [];
+    return [{ at: h.at, by: text(h.by, 120), kind: h.kind, id: text(h.id, 40), action: h.action,
+      fields: Array.isArray(h.fields) ? h.fields.filter((f) => typeof f === "string" && f.length <= 40).slice(0, 20) : [] }];
   });
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
   return out;
@@ -276,4 +282,36 @@ export function policyView(p, today) {
   if (!p.nextReview) return { review: "missing", noApprovalDate };
   const review = p.nextReview < today ? "overdue" : p.nextReview <= addDays(today, 30) ? "soon" : "ok";
   return { review, noApprovalDate };
+}
+
+// Change history: compare the state before and after an edit and log each record that was created, changed or deleted.
+// Edits by the same person to the same record within 10 minutes fold into one entry, so typing is not logged per key.
+export const HISTORY_MAX = 5000;
+export const HISTORY_KINDS = ["risks", "evidence", "findings", "vendors", "policies", "controls", "exclusions", "appetite"];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export function recordChanges(prev, next, by, at) {
+  const items = (s, k) => (k === "appetite" ? { appetite: s.appetite }
+    : Array.isArray(s[k]) ? Object.fromEntries(s[k].map((r) => [r.id, r])) : s[k] || {});
+  const found = [];
+  for (const kind of HISTORY_KINDS) {
+    const a = items(prev, kind), b = items(next, kind);
+    for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      if (!(id in b)) found.push({ kind, id, action: "deleted", fields: [] });
+      else if (!(id in a)) found.push({ kind, id, action: kind === "appetite" ? "changed" : "created", fields: [] });
+      else if (!same(a[id], b[id])) {
+        const fields = typeof b[id] === "object" && b[id] ? Object.keys(b[id]).filter((f) => !same(a[id][f], b[id][f])) : [];
+        found.push({ kind, id, action: "changed", fields: kind === "appetite" || kind === "exclusions" ? [] : fields });
+      }
+    }
+  }
+  if (!found.length) return next;
+  const history = [...(prev.history || [])];
+  for (const f of found) {
+    const last = history.at(-1);
+    if (f.action === "changed" && last && last.by === by && last.kind === f.kind && last.id === f.id && last.action !== "deleted"
+      && Date.parse(at) - Date.parse(last.at) < 10 * 60 * 1000) {
+      history[history.length - 1] = { ...last, at, fields: [...new Set([...last.fields, ...f.fields])] };
+    } else history.push({ at, by, ...f });
+  }
+  return { ...next, history: history.slice(-HISTORY_MAX) };
 }

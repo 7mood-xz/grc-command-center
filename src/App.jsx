@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRing, ClipboardList, Database, Library, ListChecks, ShieldCheck } from "lucide-react";
-import { emptyState, parseBackup } from "./lib/grc.js";
+import { emptyState, parseBackup, recordChanges } from "./lib/grc.js";
 import { cx } from "./ui.jsx";
 import Frameworks from "./pages/Frameworks.jsx";
 import Controls from "./pages/Controls.jsx";
@@ -15,6 +15,7 @@ import Report from "./pages/Report.jsx";
 
 const KEY = "grc-command-center";
 const LANG = "grc-command-center:lang";
+const NAME = "grc-command-center:name"; // who is using this browser, for the change history
 
 function load() {
   let saved = null;
@@ -35,6 +36,8 @@ export default function App() {
   const [lang, setLang] = useState(savedLang);
   const [page, setPage] = useState("overview");
   const [focus, setFocus] = useState(null);
+  const [name, setNameState] = useState(() => { try { return (localStorage.getItem(NAME) || "").slice(0, 120); } catch { return ""; } });
+  const setName = (v) => { setNameState(v); try { localStorage.setItem(NAME, v); } catch { /* preference only */ } };
   const latest = useRef(state);
 
   const t = (en, ar) => (lang === "ar" ? ar : en);
@@ -57,7 +60,8 @@ export default function App() {
   }, []);
 
   const update = (fn, { force } = {}) => {
-    latest.current = fn(latest.current);
+    // Whole replacements (restore, sample, clear) bring their own history; edits are logged.
+    latest.current = force ? fn(latest.current) : recordChanges(latest.current, fn(latest.current), name.trim(), new Date().toISOString());
     setState(latest.current);
     if (problem === "unreadable" && !force) return;
     try { localStorage.setItem(KEY, JSON.stringify(latest.current)); setProblem(null); } catch { setProblem("blocked"); }
@@ -71,7 +75,7 @@ export default function App() {
     ["risks", ClipboardList, t("Registers", "السجلات")],
     ["data", Database, t("My data", "بياناتي")],
   ];
-  const props = { state, update, t, L, go, focus };
+  const props = { state, update, t, L, go, focus, name, setName };
   // Risks, evidence and findings share one tab so the phone bar keeps five entries.
   const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")], ["vendors", t("Vendors", "الموردون")], ["policies", t("Policies", "السياسات")]];
   const inRegisters = REGISTERS.some(([k]) => k === page);

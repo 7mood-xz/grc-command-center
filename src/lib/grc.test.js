@@ -51,14 +51,14 @@ test("backup: round trip, and bad input is dropped or refused", () => {
   assert.deepEqual(parseBackup(JSON.stringify(s)), s);
   const bad = parseBackup(JSON.stringify({ version: 5, appetite: 40, evidence: [{ id: "EVD-001", title: "", controls: ["NOPE", "GOV-01"], collected: "yesterday", expires: "2027-01-01", location: 7 }, { id: "bad" }], controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
     risks: [{ id: "RSK-001", title: "  ", likelihood: 3 }, { id: "x", title: "bad id" }, { id: "RSK-002", title: "Keep", likelihood: 9, impact: 2, treatment: "ignore", controls: ["OPS-01", "NOPE", "OPS-01"], acceptedUntil: "soon" }, { id: "RSK-002", title: "duplicate" }] }));
-  assert.deepEqual(bad, { version: 7, appetite: 9, findings: [], vendors: [], policies: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
+  assert.deepEqual(bad, { version: 8, appetite: 9, findings: [], vendors: [], policies: [], history: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
     risks: [{ id: "RSK-001", title: "RSK-001", likelihood: 3, impact: 3, resLikelihood: 3, resImpact: 3, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "" }, { id: "RSK-002", title: "Keep", likelihood: 3, impact: 2, resLikelihood: 3, resImpact: 2, treatment: "mitigate", owner: "", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] });
-  for (const j of ["null", "[]", '{"version":8,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
+  for (const j of ["null", "[]", '{"version":9,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
 });
 
 test("version 1 data still loads, with an empty risk register", () => {
   const v1 = { version: 1, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: {} };
-  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 7, risks: [], appetite: 9, evidence: [], findings: [], vendors: [], policies: [] });
+  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 8, risks: [], appetite: 9, evidence: [], findings: [], vendors: [], policies: [], history: [] });
   assert.equal(parseBackup(JSON.stringify({ ...v1, version: 2, risks: [] })).appetite, 9);
 });
 
@@ -128,7 +128,7 @@ test("findings in backups: validated, and a closed finding with no evidence reop
   ]);
   const v4 = { version: 4, controls: {}, exclusions: {}, risks: [], appetite: 9, evidence: [] };
   assert.deepEqual(parseBackup(JSON.stringify(v4)).findings, []);
-  assert.equal(parseBackup(JSON.stringify(v4)).version, 7);
+  assert.equal(parseBackup(JSON.stringify(v4)).version, 8);
 });
 
 test("overview: lists what needs attention today", async () => {
@@ -306,4 +306,35 @@ test("policies in backups: validated, and version 6 backups load with no policie
     { id: "POL-001", title: "Access policy", owner: "CISO", status: "approved", approved: "2026-01-10", nextReview: "2027-01-10", notes: "n" },
     { id: "POL-002", title: "POL-002", owner: "", status: "draft", approved: "", nextReview: "", notes: "" },
   ]);
+});
+
+test("history: records who created, changed or deleted what, and when; quick edits merge", async () => {
+  const { recordChanges } = await import("./grc.js");
+  const pol = (extra) => ({ id: "POL-001", title: "A", owner: "", status: "draft", approved: "", nextReview: "", notes: "", ...extra });
+  const s0 = emptyState();
+  const s1 = recordChanges(s0, { ...s0, policies: [pol()] }, "Sara", "2026-06-01T10:00:00.000Z");
+  assert.deepEqual(s1.history, [{ at: "2026-06-01T10:00:00.000Z", by: "Sara", kind: "policies", id: "POL-001", action: "created", fields: [] }]);
+  // Typing in the title a few minutes later folds into the same entry.
+  const s2 = recordChanges(s1, { ...s1, policies: [pol({ title: "AB" })] }, "Sara", "2026-06-01T10:04:00.000Z");
+  assert.equal(s2.history.length, 1);
+  assert.deepEqual(s2.history[0], { at: "2026-06-01T10:04:00.000Z", by: "Sara", kind: "policies", id: "POL-001", action: "created", fields: ["title"] });
+  // Someone else, or much later, is a new entry.
+  const s3 = recordChanges(s2, { ...s2, policies: [pol({ title: "AB", owner: "HR" })] }, "Omar", "2026-06-01T10:05:00.000Z");
+  assert.deepEqual(s3.history.at(-1), { at: "2026-06-01T10:05:00.000Z", by: "Omar", kind: "policies", id: "POL-001", action: "changed", fields: ["owner"] });
+  const s4 = recordChanges(s3, { ...s3, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: { "iso:8.4": "no dev" }, appetite: 12, policies: [] }, "", "2026-06-02T09:00:00.000Z");
+  assert.deepEqual(s4.history.slice(-4).map((h) => [h.kind, h.id, h.action, h.by]), [
+    ["policies", "POL-001", "deleted", ""], ["controls", "GOV-01", "created", ""], ["exclusions", "iso:8.4", "created", ""], ["appetite", "appetite", "changed", ""]]);
+  // Nothing changed: same object back.
+  assert.equal(recordChanges(s4, { ...s4 }, "x", "2026-06-03T00:00:00.000Z").history, s4.history);
+});
+
+test("history in backups: validated and capped; version 7 backups load with none", async () => {
+  assert.deepEqual(parseBackup(JSON.stringify({ ...emptyState(), version: 7, history: undefined })).history, []);
+  const good = { at: "2026-06-01T10:00:00.000Z", by: "Sara", kind: "risks", id: "RSK-001", action: "changed", fields: ["title", 5] };
+  const out = parseBackup(JSON.stringify({ ...emptyState(), history: [good, { ...good, kind: "nope" }, { ...good, at: "yesterday" }, { ...good, action: "hacked" }, "x"] })).history;
+  assert.deepEqual(out, [{ ...good, fields: ["title"] }]);
+  const many = Array.from({ length: 6000 }, (_, i) => ({ ...good, id: `RSK-${String(i).padStart(4, "0")}` }));
+  const kept = parseBackup(JSON.stringify({ ...emptyState(), history: many })).history;
+  assert.equal(kept.length, 5000);
+  assert.equal(kept.at(-1).id, "RSK-5999", "the newest entries are kept");
 });

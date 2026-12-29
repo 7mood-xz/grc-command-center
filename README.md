@@ -26,6 +26,7 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
   ![Vendor register](docs/vendors-en.png)
 - **Quick fix (الحل السريع)**: under each risk and finding, the first two or three plain steps for every linked control that is not in place yet, not started first, then in progress, and ties go to the control behind the highest-scoring risk. The steps are fixed text written for this app (every control has them in Arabic and English), so they work offline and never change by themselves.
 - **Policies**: owner, draft or approved, approval date and next review date. Approving sets today and a review one year out; a review date that has passed, or an approved policy with no review date, is flagged and listed on the Overview.
+- **Change history** (My data): every risk, piece of evidence, finding, vendor, policy, control, exclusion and the risk appetite logs who added, changed or deleted it, and when, with the fields that changed. Type your name once per device. Quick edits to the same record within 10 minutes merge into one entry; the newest 5,000 entries are kept in the backup.
 - **Control picker**: on risks, findings and evidence, chosen controls sit at the top and a search box filters by ID or name in either language.
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.

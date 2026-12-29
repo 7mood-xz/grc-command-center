@@ -3,8 +3,9 @@ import { Building2, Download, FileSpreadsheet, Trash2, Upload } from "lucide-rea
 import { sampleState } from "../data/sample.js";
 import { emptyState, exportTables, hasData, localToday, parseBackup, toCsv } from "../lib/grc.js";
 import { Btn, Card, PageHead } from "../ui.jsx";
+import History from "./History.jsx";
 
-export default function Data({ state, update, t }) {
+export default function Data({ state, update, t, go, name, setName }) {
   const file = useRef(null);
   const [msg, setMsg] = useState("");
   const replaceWarning = t("This replaces everything saved in this browser. Continue?", "سيتم استبدال كل ما هو محفوظ في هذا المتصفح. هل تريد المتابعة؟");
@@ -64,6 +65,9 @@ export default function Data({ state, update, t }) {
           <Btn icon={FileSpreadsheet} disabled={!state.risks.length} onClick={() => csv("risks")}>{t("Risks (CSV)", "المخاطر (CSV)")}</Btn>
         </div>
         {!state.risks.length && <p className="mt-2 text-xs text-slate-400">{t("Add a risk in Registers to export risks.", "أضف خطرًا من السجلات لتصدير المخاطر.")}</p>}
+      </Card>
+      <Card className="mt-6 p-5">
+        <History state={state} t={t} go={go} name={name} setName={setName} />
       </Card>
     </>
   );
