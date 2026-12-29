@@ -31,6 +31,12 @@ export function sampleState(today, lang = "en") {
       ev("EVD-002", w("Backup restore test", "اختبار استعادة النسخ الاحتياطي"), ["OPS-01"], d(-30), d(335), w("IT manager", "مدير تقنية المعلومات")),
       ev("EVD-003", w("Security policy approval minutes", "محضر اعتماد سياسة الأمن"), ["GOV-02"], d(-60), d(305), w("CISO", "مدير أمن المعلومات")),
     ],
+    vendors: [
+      { id: "VND-001", name: w("Example Cloud Hosting (fictional)", "شركة استضافة سحابية مثال (وهمية)"), service: w("Hosts the customer portal", "تستضيف بوابة العملاء"), owner: w("CIO", "مدير تقنية المعلومات التنفيذي"), access: "personal",
+        answers: { certified: "yes", contract: "yes", mfa: "yes", encryption: "yes", breachNotice: "no", continuity: "" }, notes: NOTE },
+      { id: "VND-002", name: w("Example Print Services (fictional)", "شركة طباعة مثال (وهمية)"), service: w("Printer servicing", "صيانة الطابعات"), owner: w("Procurement", "المشتريات"), access: "none",
+        answers: { certified: "no", contract: "yes", mfa: "", encryption: "", breachNotice: "", continuity: "" }, notes: NOTE },
+    ],
     findings: [
       { id: "FND-001", title: w("VPN accounts have no multi-factor login", "حسابات VPN بدون تحقق متعدد العوامل"), severity: "high", owner: w("IT manager", "مدير تقنية المعلومات"), due: d(-7), controls: ["IAM-01"], evidence: [], status: "open", closedOn: "", notes: NOTE },
       { id: "FND-002", title: w("No tested business continuity plan", "لا توجد خطة استمرارية أعمال مختبرة"), severity: "medium", owner: w("CIO", "مدير تقنية المعلومات التنفيذي"), due: d(45), controls: ["BCM-01"], evidence: [], status: "open", closedOn: "", notes: NOTE },

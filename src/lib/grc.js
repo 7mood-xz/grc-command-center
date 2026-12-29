@@ -2,12 +2,12 @@ import { FRAMEWORKS } from "../data/frameworks.js";
 import { CONTROLS } from "../data/controls.js";
 
 export const STATUSES = ["none", "partial", "done"];
-export const VERSION = 5;
+export const VERSION = 6;
 export const SEVERITIES = ["low", "medium", "high", "critical"];
 // Residual scores above the appetite need action; 9 keeps "high" and "critical" above it by default.
 export const DEFAULT_APPETITE = 9;
 export const TREATMENTS = ["mitigate", "accept", "transfer", "avoid"];
-export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [] });
+export const emptyState = () => ({ version: VERSION, controls: {}, exclusions: {}, risks: [], appetite: DEFAULT_APPETITE, evidence: [], findings: [], vendors: [] });
 export const reqKey = (fwId, ref) => `${fwId}:${ref}`;
 
 const BLANK = { status: "none", maturity: 0, owner: "", notes: "" };
@@ -70,6 +70,7 @@ const nextId = (prefix) => (list) => `${prefix}-${String(Math.max(0, ...list.map
 export const nextRiskId = nextId("RSK");
 export const nextEvidenceId = nextId("EVD");
 export const nextFindingId = nextId("FND");
+export const nextVendorId = nextId("VND");
 
 // A finding is fixed only when proof of the fix is on file and still valid.
 export const canCloseFinding = (f, state, today) =>
@@ -90,8 +91,8 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 // Backups come from disk and may be edited or from elsewhere: keep only known ids and valid values.
 export function parseBackup(json) {
   const raw = JSON.parse(json);
-  // Older versions lack risks (v1), appetite (v2), evidence (v3) or findings (v4); they load with the defaults.
-  if (!isObj(raw) || ![1, 2, 3, 4, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
+  // Older versions lack risks (v1), appetite (v2), evidence (v3), findings (v4) or vendors (v5); they load with the defaults.
+  if (!isObj(raw) || ![1, 2, 3, 4, 5, VERSION].includes(raw.version) || !isObj(raw.controls) || !isObj(raw.exclusions)) throw new Error("not a backup");
   const out = emptyState();
   for (const { id } of CONTROLS) {
     const s = raw.controls[id];
@@ -154,6 +155,18 @@ export function parseBackup(json) {
       controls: Array.isArray(f.controls) ? [...new Set(f.controls.filter((id) => known.has(id)))] : [],
       evidence, status: closed ? "closed" : "open", closedOn: closed ? date(f.closedOn) : "",
       notes: text(f.notes, 2000),
+    }];
+  });
+  const seenV = new Set();
+  out.vendors = (Array.isArray(raw.vendors) ? raw.vendors : []).slice(0, 1000).flatMap((v) => {
+    if (!isObj(v) || typeof v.id !== "string" || !/^VND-\d{3,6}$/.test(v.id) || seenV.has(v.id)) return [];
+    seenV.add(v.id);
+    const a = isObj(v.answers) ? v.answers : {};
+    return [{
+      id: v.id, name: text(v.name, 200).trim() || v.id, service: text(v.service, 200), owner: text(v.owner, 120),
+      access: VENDOR_ACCESS.includes(v.access) ? v.access : "internal",
+      answers: Object.fromEntries(VENDOR_QUESTIONS.map((k) => [k, ["yes", "no"].includes(a[k]) ? a[k] : ""])),
+      notes: text(v.notes, 2000),
     }];
   });
   if (Number.isInteger(raw.appetite) && raw.appetite >= 1 && raw.appetite <= 25) out.appetite = raw.appetite;
@@ -219,4 +232,17 @@ export const exportTables = (state, today) => ({
 });
 
 // True when anything has been entered, so loading the sample must ask before replacing it.
-export const hasData = (s) => Object.keys(s.controls).length + Object.keys(s.exclusions).length + s.risks.length + s.evidence.length + s.findings.length > 0;
+export const hasData = (s) => Object.keys(s.controls).length + Object.keys(s.exclusions).length + s.risks.length + s.evidence.length + s.findings.length + s.vendors.length > 0;
+
+// Third-party risk: six safeguards a vendor should have. "Yes" means it is in place; no answer counts as missing.
+export const VENDOR_QUESTIONS = ["certified", "contract", "mfa", "encryption", "breachNotice", "continuity"];
+export const VENDOR_ACCESS = ["none", "internal", "personal"]; // what the vendor can reach: nothing, our systems or internal data, personal or sensitive data
+// Missing safeguards at which the risk becomes medium / high / critical, per access level.
+const VENDOR_STEPS = { none: [4, 99, 99], internal: [2, 4, 99], personal: [1, 2, 4] };
+export function vendorView(v) {
+  const missing = VENDOR_QUESTIONS.filter((k) => v.answers[k] !== "yes").length;
+  const unanswered = VENDOR_QUESTIONS.filter((k) => !v.answers[k]).length;
+  const steps = VENDOR_STEPS[v.access] ?? VENDOR_STEPS.internal;
+  const level = ["low", "medium", "high", "critical"][steps.filter((n) => missing >= n).length];
+  return { score: Math.round(((VENDOR_QUESTIONS.length - missing) / VENDOR_QUESTIONS.length) * 100), missing, unanswered, level };
+}

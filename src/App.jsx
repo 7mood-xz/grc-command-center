@@ -8,6 +8,7 @@ import Data from "./pages/Data.jsx";
 import Risks from "./pages/Risks.jsx";
 import Evidence from "./pages/Evidence.jsx";
 import Findings from "./pages/Findings.jsx";
+import Vendors from "./pages/Vendors.jsx";
 import Overview from "./pages/Overview.jsx";
 import Report from "./pages/Report.jsx";
 
@@ -71,7 +72,7 @@ export default function App() {
   ];
   const props = { state, update, t, L, go, focus };
   // Risks, evidence and findings share one tab so the phone bar keeps five entries.
-  const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")]];
+  const REGISTERS = [["risks", t("Risks", "المخاطر")], ["evidence", t("Evidence", "الأدلة")], ["findings", t("Findings", "الملاحظات")], ["vendors", t("Vendors", "الموردون")]];
   const inRegisters = REGISTERS.some(([k]) => k === page);
   const navActive = (k) => page === k || (k === "risks" && inRegisters) || (k === "frameworks" && page === "report");
 
@@ -117,6 +118,7 @@ export default function App() {
         {page === "risks" && <Risks key={focus} {...props} />}
         {page === "evidence" && <Evidence key={focus} {...props} />}
         {page === "findings" && <Findings key={focus} {...props} />}
+        {page === "vendors" && <Vendors key={focus} {...props} />}
         {page === "data" && <Data {...props} />}
       </main>
     </div>

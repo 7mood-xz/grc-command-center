@@ -20,7 +20,10 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **ISO 27001 Statement of Applicability** (Printable report → ISO Statement of Applicability): every Annex A control, whether it applies, the justification for each exclusion, and how far it is implemented. Printable like the gap report.
 - **Sample company** (My data → Load sample company): a made-up company with controls, risks, evidence and findings, in Arabic or English, to see every page with data. Every record says it is fictional. If you already have data, it asks before replacing it.
 - **CSV export** (My data): requirements, controls and risks as spreadsheets that open in Excel with Arabic intact. Cells that start with = + - @ are prefixed with ' so a spreadsheet never runs them as formulas.
-- **Findings and remediation**: severity, owner, fix due date, affected controls. A finding can only be closed once evidence of the fix that has not expired is linked; overdue open findings are flagged. Risks, evidence and findings sit together under **Registers**.
+- **Findings and remediation**: severity, owner, fix due date, affected controls. A finding can only be closed once evidence of the fix that has not expired is linked; overdue open findings are flagged. Risks, evidence, findings and vendors sit together under **Registers**.
+- **Vendors (third-party risk)**: for each supplier, what it can reach (nothing, internal systems, or personal data) and six yes/no safeguards (certificate, contract clauses, multi-factor login, encryption, 72-hour breach notice, tested continuity). The score is the share in place; an unanswered question counts as missing, and the more a vendor can reach, the fewer gaps it takes to reach high or critical. Riskiest vendors are listed first.
+
+  ![Vendor register](docs/vendors-en.png)
 - **Backup and restore** as a JSON file.
 - Arabic right-to-left and English, on phone and desktop.
 

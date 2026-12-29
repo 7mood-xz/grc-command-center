@@ -51,14 +51,14 @@ test("backup: round trip, and bad input is dropped or refused", () => {
   assert.deepEqual(parseBackup(JSON.stringify(s)), s);
   const bad = parseBackup(JSON.stringify({ version: 5, appetite: 40, evidence: [{ id: "EVD-001", title: "", controls: ["NOPE", "GOV-01"], collected: "yesterday", expires: "2027-01-01", location: 7 }, { id: "bad" }], controls: { "GOV-01": { status: "x", maturity: 99, owner: 5 }, EVIL: {} }, exclusions: { "iso:99": "x", "iso:8.4": {} },
     risks: [{ id: "RSK-001", title: "  ", likelihood: 3 }, { id: "x", title: "bad id" }, { id: "RSK-002", title: "Keep", likelihood: 9, impact: 2, treatment: "ignore", controls: ["OPS-01", "NOPE", "OPS-01"], acceptedUntil: "soon" }, { id: "RSK-002", title: "duplicate" }] }));
-  assert.deepEqual(bad, { version: 5, appetite: 9, findings: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
+  assert.deepEqual(bad, { version: 6, appetite: 9, findings: [], vendors: [], evidence: [{ id: "EVD-001", title: "EVD-001", controls: ["GOV-01"], collected: "", expires: "2027-01-01", owner: "", location: "", notes: "" }], controls: { "GOV-01": { status: "none", maturity: 0, owner: "", notes: "" } }, exclusions: {},
     risks: [{ id: "RSK-001", title: "RSK-001", likelihood: 3, impact: 3, resLikelihood: 3, resImpact: 3, treatment: "mitigate", owner: "", controls: [], acceptedUntil: "", notes: "" }, { id: "RSK-002", title: "Keep", likelihood: 3, impact: 2, resLikelihood: 3, resImpact: 2, treatment: "mitigate", owner: "", controls: ["OPS-01"], acceptedUntil: "", notes: "" }] });
-  for (const j of ["null", "[]", '{"version":6,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
+  for (const j of ["null", "[]", '{"version":7,"controls":{},"exclusions":{}}', "nope"]) assert.throws(() => parseBackup(j));
 });
 
 test("version 1 data still loads, with an empty risk register", () => {
   const v1 = { version: 1, controls: { "GOV-01": { status: "done", maturity: 3, owner: "", notes: "" } }, exclusions: {} };
-  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 5, risks: [], appetite: 9, evidence: [], findings: [] });
+  assert.deepEqual(parseBackup(JSON.stringify(v1)), { ...v1, version: 6, risks: [], appetite: 9, evidence: [], findings: [], vendors: [] });
   assert.equal(parseBackup(JSON.stringify({ ...v1, version: 2, risks: [] })).appetite, 9);
 });
 
@@ -128,7 +128,7 @@ test("findings in backups: validated, and a closed finding with no evidence reop
   ]);
   const v4 = { version: 4, controls: {}, exclusions: {}, risks: [], appetite: 9, evidence: [] };
   assert.deepEqual(parseBackup(JSON.stringify(v4)).findings, []);
-  assert.equal(parseBackup(JSON.stringify(v4)).version, 5);
+  assert.equal(parseBackup(JSON.stringify(v4)).version, 6);
 });
 
 test("overview: lists what needs attention today", async () => {
@@ -207,7 +207,7 @@ test("sample company: valid like a backup, fictional, and gives the overview som
   const today = "2027-03-15";
   const s = sampleState(today);
   assert.deepEqual(parseBackup(JSON.stringify(s)), s, "passes the same checks as a backup file, unchanged");
-  assert.ok([...s.risks, ...s.evidence, ...s.findings].every((x) => /fictional/i.test(x.notes)), "every record says it is fictional");
+  assert.ok([...s.risks, ...s.evidence, ...s.findings, ...s.vendors].every((x) => /fictional/i.test(x.notes)), "every record says it is fictional");
   const a = attention(s, today);
   for (const k of ["expiredEvidence", "overdueFindings", "risksAboveAppetite", "acceptanceDue"]) assert.ok(a[k].length > 0, k);
   const sa = sampleState(today, "ar");
@@ -216,4 +216,37 @@ test("sample company: valid like a backup, fictional, and gives the overview som
   assert.equal(hasData(emptyState()), false);
   assert.equal(hasData(s), true);
   assert.equal(hasData({ ...emptyState(), exclusions: { "iso:8.4": "x" } }), true);
+});
+
+test("vendors: score is the share of safeguards in place; risk depends on what the vendor can reach", async () => {
+  const { vendorView, VENDOR_QUESTIONS, nextVendorId } = await import("./grc.js");
+  const all = (ans) => Object.fromEntries(VENDOR_QUESTIONS.map((k) => [k, ans]));
+  const v = (access, answers) => ({ id: "VND-001", name: "x", service: "", owner: "", access, answers, notes: "" });
+  assert.equal(VENDOR_QUESTIONS.length, 6);
+  assert.deepEqual(vendorView(v("personal", all("yes"))), { score: 100, missing: 0, unanswered: 0, level: "low" });
+  // One "no" for a vendor holding personal data is already medium; unanswered counts as missing.
+  const one = { ...all("yes"), [VENDOR_QUESTIONS[0]]: "no" };
+  assert.deepEqual(vendorView(v("personal", one)), { score: 83, missing: 1, unanswered: 0, level: "medium" });
+  assert.equal(vendorView(v("personal", { ...one, [VENDOR_QUESTIONS[1]]: "" })).level, "high");
+  assert.equal(vendorView(v("personal", all("no"))).level, "critical");
+  assert.equal(vendorView(v("internal", one)).level, "low");
+  assert.equal(vendorView(v("internal", all("no"))).level, "high");
+  assert.equal(vendorView(v("none", all("no"))).level, "medium");
+  assert.deepEqual(vendorView(v("internal", {})), { score: 0, missing: 6, unanswered: 6, level: "high" });
+  assert.equal(nextVendorId([{ id: "VND-002" }]), "VND-003");
+});
+
+test("vendors in backups: validated, and version 5 backups load with an empty vendor list", async () => {
+  const { VENDOR_QUESTIONS } = await import("./grc.js");
+  const v5 = JSON.stringify({ ...emptyState(), version: 5, vendors: undefined });
+  assert.deepEqual(parseBackup(v5).vendors, []);
+  const raw = { ...emptyState(), vendors: [
+    { id: "VND-001", name: "  Cloud host  ", service: "Hosting", owner: "IT", access: "personal", answers: { [VENDOR_QUESTIONS[0]]: "yes", bogus: "yes", [VENDOR_QUESTIONS[1]]: "maybe" }, notes: "n" },
+    { id: "VND-001", name: "duplicate" }, { id: "bad", name: "x" }, { id: "VND-002", name: "", access: "galaxy" },
+  ] };
+  const out = parseBackup(JSON.stringify(raw)).vendors;
+  assert.deepEqual(out.map((x) => x.id), ["VND-001", "VND-002"]);
+  assert.equal(out[0].name, "Cloud host");
+  assert.deepEqual(out[0].answers, Object.fromEntries(VENDOR_QUESTIONS.map((k, i) => [k, i === 0 ? "yes" : ""])));
+  assert.deepEqual([out[1].name, out[1].access], ["VND-002", "internal"]);
 });
