@@ -29,6 +29,7 @@ A bilingual (Arabic and English) gap assessment tool for the Saudi market. Set t
 - **Change history** (My data): every risk, piece of evidence, finding, vendor, policy, control, exclusion and the risk appetite logs who added, changed or deleted it, and when, with the fields that changed. Type your name once per device. Quick edits to the same record within 10 minutes merge into one entry; the newest 5,000 entries are kept in the backup.
 - **Control picker**: on risks, findings and evidence, chosen controls sit at the top and a search box filters by ID or name in either language.
 - **Backup and restore** as a JSON file.
+- **Works offline and installs like an app**: after the first visit the whole app is saved on the device, so it opens with no internet. On iPhone: open the site in Safari, tap Share, then Add to Home Screen. On Android or desktop Chrome: open the menu and choose Install app. Each new version is picked up the next time you open it online.
 - Arabic right-to-left and English, on phone and desktop.
 
 There is no server, account or API key. Data stays in your browser, for one user on one device.

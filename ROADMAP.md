@@ -16,5 +16,5 @@ One finished, tested piece per day.
 - [x] 11. Policy register with review dates
 - [x] 12. Change history inside the app
 - [x] 13. ECC at individual control level
-- [ ] 14. Offline install (PWA) and performance pass
+- [x] 14. Offline install (PWA) and performance pass
 - [ ] 15. Final review: accessibility, security, screenshots, v1.0.0
