@@ -21,6 +21,8 @@ export default function Data({ state, update, t, go, name, setName }) {
     const f = e.target.files[0];
     e.target.value = "";
     if (!f) return;
+    // A real backup is far smaller; a huge file would freeze the page while it is read.
+    if (f.size > 20_000_000) return setMsg(t("This file is too big to be a backup from this app (over 20 MB). Nothing was changed.", "هذا الملف أكبر من أن يكون نسخة احتياطية من هذا التطبيق (أكثر من 20 ميغابايت). لم يتغير شيء."));
     try {
       const next = parseBackup(await f.text());
       if (!confirm(replaceWarning)) return;

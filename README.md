@@ -44,6 +44,11 @@ There is no server, account or API key. Data stays in your browser, for one user
 
 ![A control whose evidence has expired](docs/evidence-control-en.png)
 
+| | |
+|---|---|
+| ![ECC control by control, Arabic on a phone](docs/ecc-ar.png) | ![Quick fix under a risk](docs/quickfix-en.png) |
+| ![Policies](docs/policies-en.png) | ![Change history](docs/history-en.png) |
+
 ## Limits to know
 
 - ECC is assessed control by control (108 controls, numbered as in the NCA document, with our own short labels). SAMA is assessed by subdomain and NIST by category.

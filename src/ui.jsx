@@ -5,7 +5,7 @@ export const field = "min-h-11 w-full rounded-lg border border-slate-700 bg-slat
 export function Btn({ icon: Icon, primary, children, ...props }) {
   return (
     <button {...props} className={cx("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40",
-      primary ? "bg-indigo-600 text-white shadow-sm shadow-indigo-950/50 hover:bg-indigo-500 active:bg-indigo-700" : "border border-slate-700 bg-slate-800 text-slate-100 hover:border-slate-600 hover:bg-slate-700 active:bg-slate-600")}>
+      primary ? "bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700" : "border border-slate-700 bg-slate-800 text-slate-100 hover:border-slate-600 hover:bg-slate-700 active:bg-slate-600")}>
       {Icon && <Icon size={16} aria-hidden />}{children}
     </button>
   );
